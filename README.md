@@ -57,16 +57,16 @@ LaravelSimpleColdStorage::delete($key);
 
 ```php
 return [
-    // Laravel filesystem disk (local, s3, etc.)
-    'disk' => env('COLD_STORAGE_DISK', 'local'),
-
-    // Path prefix within the disk
-    'prefix' => env('COLD_STORAGE_PREFIX', 'cold-storage'),
-
-    // Use custom storage implementation
+    // Storage implementation class
     'storage' => \Websolutionfalcon\LaravelSimpleColdStorage\ColdStorage::class,
 
-    // Use custom encoder
+    // Settings passed to the storage implementation
+    'settings' => [
+        'disk' => env('COLD_STORAGE_DISK', 'local'),
+        'prefix' => env('COLD_STORAGE_PREFIX', 'cold-storage'),
+    ],
+
+    // Encoder implementation class
     'encoder' => \Websolutionfalcon\LaravelSimpleColdStorage\Encoders\JsonEncoder::class,
 ];
 ```
@@ -154,8 +154,8 @@ Update your published config file:
 // config/laravel-simple-cold-storage.php
 
 return [
-    'disk' => 'local',
     'encoder' => \App\ColdStorage\Encoders\MsgPackEncoder::class,
+    // ... rest of config
 ];
 ```
 
@@ -182,14 +182,24 @@ class MySqlColdStorage implements ColdStorageInterface
 {
     public function __construct(
         protected EncoderInterface $encoder,
-        protected string $table = 'cold_storage'
+        protected string $table = 'cold_storage',
+        protected ?string $connection = null
     ) {}
+
+    public static function fromSettings(EncoderInterface $encoder, array $settings): static
+    {
+        return new static(
+            encoder: $encoder,
+            table: $settings['table'] ?? 'cold_storage',
+            connection: $settings['connection'] ?? null
+        );
+    }
 
     public function store(mixed $data, StorageKey $key): void
     {
         $encoded = $this->encoder->encode($data);
 
-        DB::table($this->table)->updateOrInsert(
+        DB::connection($this->connection)->table($this->table)->updateOrInsert(
             [
                 'type' => $key->type,
                 'identifier' => $key->identifier,
@@ -205,7 +215,8 @@ class MySqlColdStorage implements ColdStorageInterface
 
     public function retrieve(StorageKey $key): mixed
     {
-        $record = DB::table($this->table)
+        $record = DB::connection($this->connection)
+            ->table($this->table)
             ->where('type', $key->type)
             ->where('identifier', $key->identifier)
             ->where('variant', $key->variant)
@@ -220,7 +231,8 @@ class MySqlColdStorage implements ColdStorageInterface
 
     public function delete(StorageKey $key): bool
     {
-        return DB::table($this->table)
+        return DB::connection($this->connection)
+            ->table($this->table)
             ->where('type', $key->type)
             ->where('identifier', $key->identifier)
             ->where('variant', $key->variant)
@@ -229,7 +241,8 @@ class MySqlColdStorage implements ColdStorageInterface
 
     public function exists(StorageKey $key): bool
     {
-        return DB::table($this->table)
+        return DB::connection($this->connection)
+            ->table($this->table)
             ->where('type', $key->type)
             ->where('identifier', $key->identifier)
             ->where('variant', $key->variant)
@@ -240,29 +253,24 @@ class MySqlColdStorage implements ColdStorageInterface
 
 ### Configure Your Custom Storage
 
+Just update the config:
+
 ```php
 // config/laravel-simple-cold-storage.php
 
 return [
-    'disk' => 'local',  // Not used by MySqlColdStorage
     'storage' => \App\ColdStorage\MySqlColdStorage::class,
+
+    'settings' => [
+        'table' => 'cold_storage',
+        'connection' => null,  // Or 'mysql', 'pgsql', etc.
+    ],
+
+    'encoder' => \Websolutionfalcon\LaravelSimpleColdStorage\Encoders\JsonEncoder::class,
 ];
 ```
 
-Or bind in your `AppServiceProvider`:
-
-```php
-use App\ColdStorage\MySqlColdStorage;
-use Websolutionfalcon\LaravelSimpleColdStorage\Contracts\ColdStorageInterface;
-
-public function register()
-{
-    $this->app->singleton(ColdStorageInterface::class, function ($app) {
-        $encoder = $app->make(\Websolutionfalcon\LaravelSimpleColdStorage\Contracts\EncoderInterface::class);
-        return new MySqlColdStorage($encoder, 'cold_storage');
-    });
-}
-```
+The `fromSettings()` method lets each storage implementation define its own configuration needs!
 
 ## Use Cases
 

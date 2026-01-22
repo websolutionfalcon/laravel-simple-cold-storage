@@ -3,30 +3,6 @@
 return [
     /*
     |--------------------------------------------------------------------------
-    | Storage Disk
-    |--------------------------------------------------------------------------
-    |
-    | The Laravel filesystem disk to use for cold storage. This can be any
-    | disk configured in config/filesystems.php (local, s3, ftp, etc.)
-    |
-    */
-
-    'disk' => env('COLD_STORAGE_DISK', 'local'),
-
-    /*
-    |--------------------------------------------------------------------------
-    | Path Prefix
-    |--------------------------------------------------------------------------
-    |
-    | The base path/prefix for all cold storage files within the disk.
-    | Files will be stored at: {disk}/{prefix}/{type}/{identifier}.json
-    |
-    */
-
-    'prefix' => env('COLD_STORAGE_PREFIX', 'cold-storage'),
-
-    /*
-    |--------------------------------------------------------------------------
     | Storage Implementation
     |--------------------------------------------------------------------------
     |
@@ -36,6 +12,21 @@ return [
     */
 
     'storage' => \Websolutionfalcon\LaravelSimpleColdStorage\ColdStorage::class,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Storage Settings
+    |--------------------------------------------------------------------------
+    |
+    | Settings passed to the storage implementation. Each implementation
+    | can define its own required settings via the fromSettings() method.
+    |
+    */
+
+    'settings' => [
+        'disk' => env('COLD_STORAGE_DISK', 'local'),
+        'prefix' => env('COLD_STORAGE_PREFIX', 'cold-storage'),
+    ],
 
     /*
     |--------------------------------------------------------------------------

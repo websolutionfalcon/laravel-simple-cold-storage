@@ -16,6 +16,15 @@ class ColdStorage implements ColdStorageInterface
         protected string $prefix = 'cold-storage'
     ) {}
 
+    public static function fromSettings(EncoderInterface $encoder, array $settings): ColdStorageInterface
+    {
+        return new self(
+            encoder: $encoder,
+            disk: $settings['disk'] ?? 'local',
+            prefix: $settings['prefix'] ?? 'cold-storage'
+        );
+    }
+
     public function store(mixed $data, StorageKey $key): void
     {
         $encoded = $this->encoder->encode($data);

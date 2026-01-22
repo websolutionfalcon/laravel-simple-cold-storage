@@ -8,6 +8,14 @@ use Websolutionfalcon\LaravelSimpleColdStorage\Exceptions\StorageNotFoundExcepti
 interface ColdStorageInterface
 {
     /**
+     * Create a new storage instance from settings.
+     *
+     * @param  EncoderInterface  $encoder  The encoder instance
+     * @param  array  $settings  Configuration settings
+     */
+    public static function fromSettings(EncoderInterface $encoder, array $settings): ColdStorageInterface;
+
+    /**
      * Store data with the given storage key.
      *
      * @param  mixed  $data  The data to store
