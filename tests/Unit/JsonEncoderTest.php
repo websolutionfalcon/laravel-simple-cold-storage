@@ -97,11 +97,32 @@ class JsonEncoderTest extends TestCase
         $this->encoder->decode('invalid json{');
     }
 
+    public function test_throws_exception_for_unencodable_data()
+    {
+        $this->expectException(EncodingException::class);
+        $this->expectExceptionMessage('Failed to encode data to JSON');
+
+        // Resources cannot be JSON encoded
+        $resource = fopen('php://memory', 'r');
+        try {
+            $this->encoder->encode(['resource' => $resource]);
+        } finally {
+            fclose($resource);
+        }
+    }
+
     public function test_returns_correct_content_type()
     {
         $contentType = $this->encoder->getContentType();
 
         $this->assertEquals('application/json', $contentType);
+    }
+
+    public function test_returns_correct_file_extension()
+    {
+        $extension = $this->encoder->getFileExtension();
+
+        $this->assertEquals('json', $extension);
     }
 
     public function test_round_trip_encoding()
