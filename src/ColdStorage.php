@@ -2,65 +2,59 @@
 
 namespace Websolutionfalcon\LaravelSimpleColdStorage;
 
+use Illuminate\Support\Facades\Storage;
 use Websolutionfalcon\LaravelSimpleColdStorage\Contracts\ColdStorageInterface;
 use Websolutionfalcon\LaravelSimpleColdStorage\Contracts\EncoderInterface;
 use Websolutionfalcon\LaravelSimpleColdStorage\DTOs\StorageKey;
+use Websolutionfalcon\LaravelSimpleColdStorage\Exceptions\StorageNotFoundException;
 
 class ColdStorage implements ColdStorageInterface
 {
     public function __construct(
         protected EncoderInterface $encoder,
-        protected string $basePath
+        protected string $disk = 'local'
     ) {}
 
     public function store(mixed $data, StorageKey $key): void
     {
         $encoded = $this->encoder->encode($data);
-        $filePath = $this->getFilePath($key);
-        $directory = dirname($filePath);
+        $path = $this->getPath($key);
 
-        if (! is_dir($directory)) {
-            mkdir($directory, 0755, true);
-        }
-
-        // Atomic write
-        $tempPath = $filePath.'.tmp.'.uniqid();
-        file_put_contents($tempPath, $encoded);
-        rename($tempPath, $filePath);
+        Storage::disk($this->disk)->put($path, $encoded);
     }
 
     public function retrieve(StorageKey $key): mixed
     {
-        $filePath = $this->getFilePath($key);
+        $path = $this->getPath($key);
 
-        if (! file_exists($filePath)) {
-            throw new Exceptions\StorageNotFoundException(
+        if (! Storage::disk($this->disk)->exists($path)) {
+            throw new StorageNotFoundException(
                 "Storage not found for key: {$key->toString()}"
             );
         }
 
-        $encoded = file_get_contents($filePath);
+        $encoded = Storage::disk($this->disk)->get($path);
 
         return $this->encoder->decode($encoded);
     }
 
     public function delete(StorageKey $key): bool
     {
-        $filePath = $this->getFilePath($key);
+        $path = $this->getPath($key);
 
-        if (! file_exists($filePath)) {
+        if (! Storage::disk($this->disk)->exists($path)) {
             return false;
         }
 
-        return unlink($filePath);
+        return Storage::disk($this->disk)->delete($path);
     }
 
     public function exists(StorageKey $key): bool
     {
-        return file_exists($this->getFilePath($key));
+        return Storage::disk($this->disk)->exists($this->getPath($key));
     }
 
-    protected function getFilePath(StorageKey $key): string
+    protected function getPath(StorageKey $key): string
     {
         $filename = $key->identifier;
 
@@ -70,6 +64,6 @@ class ColdStorage implements ColdStorageInterface
 
         $filename .= '.json';
 
-        return $this->basePath.DIRECTORY_SEPARATOR.$key->type.DIRECTORY_SEPARATOR.$filename;
+        return 'cold-storage/'.$key->type.'/'.$filename;
     }
 }

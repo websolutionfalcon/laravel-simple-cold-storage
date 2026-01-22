@@ -2,46 +2,23 @@
 
 namespace Websolutionfalcon\LaravelSimpleColdStorage\Tests\Integration;
 
-use PHPUnit\Framework\TestCase;
+use Illuminate\Support\Facades\Storage;
 use Websolutionfalcon\LaravelSimpleColdStorage\ColdStorage;
 use Websolutionfalcon\LaravelSimpleColdStorage\DTOs\StorageKey;
 use Websolutionfalcon\LaravelSimpleColdStorage\Encoders\JsonEncoder;
 use Websolutionfalcon\LaravelSimpleColdStorage\Exceptions\StorageNotFoundException;
+use Websolutionfalcon\LaravelSimpleColdStorage\Tests\TestCase;
 
 class LocalStorageIntegrationTest extends TestCase
 {
     protected ColdStorage $storage;
 
-    protected string $tempDir;
-
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->tempDir = sys_get_temp_dir().'/cold-storage-test-'.uniqid();
-        mkdir($this->tempDir, 0755, true);
-
-        $this->storage = new ColdStorage(new JsonEncoder, $this->tempDir);
-    }
-
-    protected function tearDown(): void
-    {
-        $this->removeDirectory($this->tempDir);
-        parent::tearDown();
-    }
-
-    protected function removeDirectory(string $dir): void
-    {
-        if (! is_dir($dir)) {
-            return;
-        }
-
-        $files = array_diff(scandir($dir), ['.', '..']);
-        foreach ($files as $file) {
-            $path = $dir.'/'.$file;
-            is_dir($path) ? $this->removeDirectory($path) : unlink($path);
-        }
-        rmdir($dir);
+        Storage::fake('local');
+        $this->storage = new ColdStorage(new JsonEncoder, 'local');
     }
 
     public function test_stores_and_retrieves_data_without_variant()
@@ -68,13 +45,12 @@ class LocalStorageIntegrationTest extends TestCase
 
     public function test_creates_directories_automatically()
     {
-        $key = new StorageKey('deeply', 'nested');
+        $key = new StorageKey('new-type', '1');
         $data = ['test' => true];
 
         $this->storage->store($data, $key);
 
-        $expectedDir = $this->tempDir.'/deeply';
-        $this->assertDirectoryExists($expectedDir);
+        $this->assertTrue(Storage::disk('local')->exists('cold-storage/new-type/1.json'));
     }
 
     public function test_overwrites_existing_data()
@@ -137,24 +113,22 @@ class LocalStorageIntegrationTest extends TestCase
 
     public function test_file_path_format_without_variant()
     {
-        $key = new StorageKey('orders', '12345');
+        $key = new StorageKey('orders', '123');
         $data = ['test' => true];
 
         $this->storage->store($data, $key);
 
-        $expectedPath = $this->tempDir.'/orders/12345.json';
-        $this->assertFileExists($expectedPath);
+        $this->assertTrue(Storage::disk('local')->exists('cold-storage/orders/123.json'));
     }
 
     public function test_file_path_format_with_variant()
     {
-        $key = new StorageKey('users', '789', 'profile');
+        $key = new StorageKey('users', '456', 'profile');
         $data = ['test' => true];
 
         $this->storage->store($data, $key);
 
-        $expectedPath = $this->tempDir.'/users/789.profile.json';
-        $this->assertFileExists($expectedPath);
+        $this->assertTrue(Storage::disk('local')->exists('cold-storage/users/456.profile.json'));
     }
 
     public function test_different_variants_store_separately()

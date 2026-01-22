@@ -3,25 +3,23 @@
 return [
     /*
     |--------------------------------------------------------------------------
-    | Base Path
+    | Storage Disk
     |--------------------------------------------------------------------------
     |
-    | The base directory where cold storage files will be stored.
+    | The Laravel filesystem disk to use for cold storage. This can be any
+    | disk configured in config/filesystems.php (local, s3, ftp, etc.)
     |
     */
 
-    'base_path' => env('COLD_STORAGE_PATH', storage_path('cold-storage')),
+    'disk' => env('COLD_STORAGE_DISK', 'local'),
 
     /*
     |--------------------------------------------------------------------------
     | Storage Implementation
     |--------------------------------------------------------------------------
     |
-    | The storage implementation class to use. You can create your own
-    | implementation by implementing ColdStorageInterface and specifying
-    | the fully qualified class name here.
-    |
-    | Default: \Websolutionfalcon\LaravelSimpleColdStorage\ColdStorage::class
+    | The storage implementation class. Swap this to use your own custom
+    | storage implementation. Must implement ColdStorageInterface.
     |
     */
 
@@ -32,11 +30,8 @@ return [
     | Encoder Implementation
     |--------------------------------------------------------------------------
     |
-    | The encoder implementation class to use. You can create your own
-    | encoder by implementing EncoderInterface and specifying the fully
-    | qualified class name here.
-    |
-    | Default: \Websolutionfalcon\LaravelSimpleColdStorage\Encoders\JsonEncoder::class
+    | The encoder implementation class. Swap this to use your own custom
+    | encoder. Must implement EncoderInterface.
     |
     */
 

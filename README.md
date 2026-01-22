@@ -57,7 +57,8 @@ LaravelSimpleColdStorage::delete($key);
 
 ```php
 return [
-    'base_path' => env('COLD_STORAGE_PATH', storage_path('cold-storage')),
+    // Laravel filesystem disk (local, s3, etc.)
+    'disk' => env('COLD_STORAGE_DISK', 'local'),
 
     // Use custom storage implementation
     'storage' => \Websolutionfalcon\LaravelSimpleColdStorage\ColdStorage::class,
@@ -66,6 +67,31 @@ return [
     'encoder' => \Websolutionfalcon\LaravelSimpleColdStorage\Encoders\JsonEncoder::class,
 ];
 ```
+
+The package uses Laravel's Storage facade, so you can use **any disk** configured in `config/filesystems.php`:
+
+- `local` - Local filesystem
+- `s3` - Amazon S3
+- `ftp` - FTP server
+- `sftp` - SFTP server
+- Or any custom disk you configure
+
+## Using Different Storage Disks
+
+Simply change the disk in your config or `.env`:
+
+```env
+# Use S3
+COLD_STORAGE_DISK=s3
+
+# Use local (default)
+COLD_STORAGE_DISK=local
+
+# Use a custom disk
+COLD_STORAGE_DISK=my_custom_disk
+```
+
+Files will be stored at: `{disk}/cold-storage/{type}/{identifier}[.{variant}].json`
 
 ## Extending with Custom Encoders
 
@@ -116,7 +142,7 @@ Update your published config file:
 // config/laravel-simple-cold-storage.php
 
 return [
-    'base_path' => storage_path('cold-storage'),
+    'disk' => 'local',
     'encoder' => \App\ColdStorage\Encoders\MsgPackEncoder::class,
 ];
 ```
@@ -125,104 +151,103 @@ That's it! The package will now use your custom encoder.
 
 ## Extending with Custom Storage
 
-### 1. Create Your Storage Implementation
+### Example: MySQL Storage
+
+Create a custom storage implementation for MySQL:
 
 ```php
-// app/ColdStorage/Storages/S3ColdStorage.php
+// app/ColdStorage/MySqlColdStorage.php
 
-namespace App\ColdStorage\Storages;
+namespace App\ColdStorage;
 
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
 use Websolutionfalcon\LaravelSimpleColdStorage\Contracts\ColdStorageInterface;
 use Websolutionfalcon\LaravelSimpleColdStorage\Contracts\EncoderInterface;
 use Websolutionfalcon\LaravelSimpleColdStorage\DTOs\StorageKey;
 use Websolutionfalcon\LaravelSimpleColdStorage\Exceptions\StorageNotFoundException;
 
-class S3ColdStorage implements ColdStorageInterface
+class MySqlColdStorage implements ColdStorageInterface
 {
     public function __construct(
         protected EncoderInterface $encoder,
-        protected string $basePath,
-        protected string $disk = 's3'
+        protected string $table = 'cold_storage'
     ) {}
 
     public function store(mixed $data, StorageKey $key): void
     {
         $encoded = $this->encoder->encode($data);
-        $path = $this->getPath($key);
 
-        Storage::disk($this->disk)->put($path, $encoded);
+        DB::table($this->table)->updateOrInsert(
+            [
+                'type' => $key->type,
+                'identifier' => $key->identifier,
+                'variant' => $key->variant,
+            ],
+            [
+                'data' => $encoded,
+                'updated_at' => now(),
+                'created_at' => now(),
+            ]
+        );
     }
 
     public function retrieve(StorageKey $key): mixed
     {
-        $path = $this->getPath($key);
+        $record = DB::table($this->table)
+            ->where('type', $key->type)
+            ->where('identifier', $key->identifier)
+            ->where('variant', $key->variant)
+            ->first();
 
-        if (!Storage::disk($this->disk)->exists($path)) {
+        if (!$record) {
             throw new StorageNotFoundException("Not found: {$key}");
         }
 
-        $encoded = Storage::disk($this->disk)->get($path);
-        return $this->encoder->decode($encoded);
+        return $this->encoder->decode($record->data);
     }
 
     public function delete(StorageKey $key): bool
     {
-        $path = $this->getPath($key);
-
-        if (!Storage::disk($this->disk)->exists($path)) {
-            return false;
-        }
-
-        return Storage::disk($this->disk)->delete($path);
+        return DB::table($this->table)
+            ->where('type', $key->type)
+            ->where('identifier', $key->identifier)
+            ->where('variant', $key->variant)
+            ->delete() > 0;
     }
 
     public function exists(StorageKey $key): bool
     {
-        return Storage::disk($this->disk)->exists($this->getPath($key));
-    }
-
-    protected function getPath(StorageKey $key): string
-    {
-        $filename = $key->identifier;
-        if ($key->variant) {
-            $filename .= '.' . $key->variant;
-        }
-        $filename .= '.json';
-
-        return $this->basePath . '/' . $key->type . '/' . $filename;
+        return DB::table($this->table)
+            ->where('type', $key->type)
+            ->where('identifier', $key->identifier)
+            ->where('variant', $key->variant)
+            ->exists();
     }
 }
 ```
 
-### 2. Configure Your Storage
+### Configure Your Custom Storage
 
 ```php
 // config/laravel-simple-cold-storage.php
 
 return [
-    'base_path' => 'archives',  // S3 prefix
-    'storage' => \App\ColdStorage\Storages\S3ColdStorage::class,
-    'encoder' => \Websolutionfalcon\LaravelSimpleColdStorage\Encoders\JsonEncoder::class,
+    'disk' => 'local',  // Not used by MySqlColdStorage
+    'storage' => \App\ColdStorage\MySqlColdStorage::class,
 ];
 ```
 
-### 3. Or Bind in Service Provider
-
-For more control, bind in your AppServiceProvider:
+Or bind in your `AppServiceProvider`:
 
 ```php
-// app/Providers/AppServiceProvider.php
-
-use App\ColdStorage\Storages\S3ColdStorage;
+use App\ColdStorage\MySqlColdStorage;
 use Websolutionfalcon\LaravelSimpleColdStorage\Contracts\ColdStorageInterface;
-use Websolutionfalcon\LaravelSimpleColdStorage\Contracts\EncoderInterface;
 
 public function register()
 {
     $this->app->singleton(ColdStorageInterface::class, function ($app) {
-        $encoder = $app->make(EncoderInterface::class);
-        return new S3ColdStorage($encoder, 'archives', 's3');
+        $encoder = $app->make(\Websolutionfalcon\LaravelSimpleColdStorage\Contracts\EncoderInterface::class);
+        return new MySqlColdStorage($encoder, 'cold_storage');
     });
 }
 ```

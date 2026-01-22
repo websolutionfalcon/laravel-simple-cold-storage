@@ -32,9 +32,9 @@ class LaravelSimpleColdStorageServiceProvider extends ServiceProvider
         $this->app->singleton(ColdStorageInterface::class, function ($app) {
             $storageClass = config('laravel-simple-cold-storage.storage');
             $encoder = $app->make(EncoderInterface::class);
-            $basePath = config('laravel-simple-cold-storage.base_path');
+            $disk = config('laravel-simple-cold-storage.disk');
 
-            return new $storageClass($encoder, $basePath);
+            return new $storageClass($encoder, $disk);
         });
 
         // Bind facade accessor

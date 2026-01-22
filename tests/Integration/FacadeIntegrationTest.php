@@ -2,21 +2,18 @@
 
 namespace Websolutionfalcon\LaravelSimpleColdStorage\Tests\Integration;
 
-use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 use Websolutionfalcon\LaravelSimpleColdStorage\DTOs\StorageKey;
 use Websolutionfalcon\LaravelSimpleColdStorage\Facades\LaravelSimpleColdStorage;
 use Websolutionfalcon\LaravelSimpleColdStorage\Tests\TestCase;
 
 class FacadeIntegrationTest extends TestCase
 {
-    protected function tearDown(): void
+    protected function setUp(): void
     {
-        $path = storage_path('cold-storage');
-        if (File::exists($path)) {
-            File::deleteDirectory($path);
-        }
+        parent::setUp();
 
-        parent::tearDown();
+        Storage::fake('local');
     }
 
     public function test_facade_stores_and_retrieves_data()
