@@ -11,9 +11,10 @@ This is a complete rewrite focused on simplicity. Only local filesystem storage 
 ### New Architecture
 
 - **StorageKey DTO**: Type-safe data identification with type, identifier, and optional variant
-- **Local Filesystem Only**: Simplified to only support local file storage
+- **Laravel Storage Integration**: Uses Laravel's Storage facade - works with any disk (local, s3, ftp, etc.)
+- **Configurable Prefix**: Path prefix is fully configurable
 - **JSON Encoding**: Data is stored as JSON files
-- **Atomic Writes**: Uses temp file + rename for data integrity
+- **Easily Extensible**: Swap storage and encoder implementations via config
 - **Clean API**: Simple `store()`, `retrieve()`, `delete()`, `exists()` methods
 
 ### Components
@@ -31,14 +32,22 @@ This is a complete rewrite focused on simplicity. Only local filesystem storage 
 
 ### Configuration
 
-Simple configuration:
+Simple, extensible configuration:
 
 ```php
 return [
-    'base_path' => env('COLD_STORAGE_PATH', storage_path('cold-storage')),
-    'encoder' => 'json',
+    'disk' => env('COLD_STORAGE_DISK', 'local'),  // Any Laravel filesystem disk
+    'prefix' => env('COLD_STORAGE_PREFIX', 'cold-storage'),  // Path prefix
+    'storage' => \Websolutionfalcon\LaravelSimpleColdStorage\ColdStorage::class,
+    'encoder' => \Websolutionfalcon\LaravelSimpleColdStorage\Encoders\JsonEncoder::class,
 ];
 ```
+
+**Extension Points:**
+- Change `disk` to use S3, FTP, or any Laravel filesystem disk
+- Change `prefix` to customize storage location
+- Set `storage` to your own `ColdStorageInterface` implementation
+- Set `encoder` to your own `EncoderInterface` implementation
 
 ### API
 

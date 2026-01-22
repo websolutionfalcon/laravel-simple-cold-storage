@@ -60,6 +60,9 @@ return [
     // Laravel filesystem disk (local, s3, etc.)
     'disk' => env('COLD_STORAGE_DISK', 'local'),
 
+    // Path prefix within the disk
+    'prefix' => env('COLD_STORAGE_PREFIX', 'cold-storage'),
+
     // Use custom storage implementation
     'storage' => \Websolutionfalcon\LaravelSimpleColdStorage\ColdStorage::class,
 
@@ -70,11 +73,13 @@ return [
 
 The package uses Laravel's Storage facade, so you can use **any disk** configured in `config/filesystems.php`:
 
-- `local` - Local filesystem
+- `local` - Local filesystem (default)
 - `s3` - Amazon S3
 - `ftp` - FTP server
 - `sftp` - SFTP server
 - Or any custom disk you configure
+
+Files are stored at: `{disk}/{prefix}/{type}/{identifier}[.{variant}].json`
 
 ## Using Different Storage Disks
 
@@ -89,9 +94,16 @@ COLD_STORAGE_DISK=local
 
 # Use a custom disk
 COLD_STORAGE_DISK=my_custom_disk
+
+# Customize the path prefix
+COLD_STORAGE_PREFIX=archives
 ```
 
-Files will be stored at: `{disk}/cold-storage/{type}/{identifier}[.{variant}].json`
+Files will be stored at: `{disk}/{prefix}/{type}/{identifier}[.{variant}].json`
+
+Example:
+- Disk: `s3`, Prefix: `archives` → `s3://bucket/archives/orders/12345.json`
+- Disk: `local`, Prefix: `cold-storage` → `storage/app/cold-storage/orders/12345.json`
 
 ## Extending with Custom Encoders
 

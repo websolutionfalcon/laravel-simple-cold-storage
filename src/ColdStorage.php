@@ -12,7 +12,8 @@ class ColdStorage implements ColdStorageInterface
 {
     public function __construct(
         protected EncoderInterface $encoder,
-        protected string $disk = 'local'
+        protected string $disk = 'local',
+        protected string $prefix = 'cold-storage'
     ) {}
 
     public function store(mixed $data, StorageKey $key): void
@@ -64,6 +65,6 @@ class ColdStorage implements ColdStorageInterface
 
         $filename .= '.json';
 
-        return 'cold-storage/'.$key->type.'/'.$filename;
+        return $this->prefix.'/'.$key->type.'/'.$filename;
     }
 }

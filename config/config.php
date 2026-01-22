@@ -15,6 +15,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Path Prefix
+    |--------------------------------------------------------------------------
+    |
+    | The base path/prefix for all cold storage files within the disk.
+    | Files will be stored at: {disk}/{prefix}/{type}/{identifier}.json
+    |
+    */
+
+    'prefix' => env('COLD_STORAGE_PREFIX', 'cold-storage'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Storage Implementation
     |--------------------------------------------------------------------------
     |
