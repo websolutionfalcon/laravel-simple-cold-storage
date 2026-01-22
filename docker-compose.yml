@@ -1,0 +1,13 @@
+version: '3.1'
+services:
+    php:
+        build: phpdocker/php-fpm
+        platform: linux/amd64
+        container_name: lscs-php-fpm
+        working_dir: /application
+        environment:
+            XDEBUG_MODE: "coverage"
+        security_opt:
+            - seccomp=unconfined
+        volumes:
+            - .:/application

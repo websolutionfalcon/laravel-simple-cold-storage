@@ -1,13 +1,13 @@
 <?php
 
-namespace Websolutionfalcon\LaravelSimpleColdStorage;
+namespace Websolutionfalcon\LaravelSimpleColdStorage\Facades;
 
 use Illuminate\Support\Facades\Facade;
 
 /**
- * @see \Websolutionfalcon\LaravelSimpleColdStorage\Skeleton\SkeletonClass
+ * @see \Websolutionfalcon\LaravelSimpleColdStorage\ColdStorageManager
  */
-class LaravelSimpleColdStorageFacade extends Facade
+class LaravelSimpleColdStorage extends Facade
 {
     /**
      * Get the registered name of the component.

@@ -11,36 +11,18 @@ class LaravelSimpleColdStorageServiceProvider extends ServiceProvider
      */
     public function boot()
     {
-        /*
-         * Optional methods to load your package assets
-         */
-        // $this->loadTranslationsFrom(__DIR__.'/../resources/lang', 'laravel-simple-cold-storage');
-        // $this->loadViewsFrom(__DIR__.'/../resources/views', 'laravel-simple-cold-storage');
-        // $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
-        // $this->loadRoutesFrom(__DIR__.'/routes.php');
-
         if ($this->app->runningInConsole()) {
+            // Publish config
             $this->publishes([
                 __DIR__.'/../config/config.php' => config_path('laravel-simple-cold-storage.php'),
             ], 'config');
 
-            // Publishing the views.
-            /*$this->publishes([
-                __DIR__.'/../resources/views' => resource_path('views/vendor/laravel-simple-cold-storage'),
-            ], 'views');*/
-
-            // Publishing assets.
-            /*$this->publishes([
-                __DIR__.'/../resources/assets' => public_path('vendor/laravel-simple-cold-storage'),
-            ], 'assets');*/
-
-            // Publishing the translation files.
-            /*$this->publishes([
-                __DIR__.'/../resources/lang' => resource_path('lang/vendor/laravel-simple-cold-storage'),
-            ], 'lang');*/
-
-            // Registering package commands.
-            // $this->commands([]);
+            // Publish migration
+            if (!class_exists('CreateColdStorageTable')) {
+                $this->publishes([
+                    __DIR__.'/../database/migrations/create_cold_storage_table.php.stub' => database_path('migrations/'.date('Y_m_d_His', time()).'_create_cold_storage_table.php'),
+                ], 'migrations');
+            }
         }
     }
 
@@ -52,9 +34,29 @@ class LaravelSimpleColdStorageServiceProvider extends ServiceProvider
         // Automatically apply the package configuration
         $this->mergeConfigFrom(__DIR__.'/../config/config.php', 'laravel-simple-cold-storage');
 
-        // Register the main class to use with the facade
-        $this->app->singleton('laravel-simple-cold-storage', function () {
-            return new LaravelSimpleColdStorage;
+        // Register EncoderFactory as singleton
+        $this->app->singleton(Factories\EncoderFactory::class, function ($app) {
+            return new Factories\EncoderFactory();
+        });
+
+        // Register ColdStorageFactory as singleton
+        $this->app->singleton(Factories\ColdStorageFactory::class, function ($app) {
+            return new Factories\ColdStorageFactory(
+                $app->make(Factories\EncoderFactory::class)
+            );
+        });
+
+        // Register ColdStorageManager as singleton
+        $this->app->singleton(ColdStorageManager::class, function ($app) {
+            return new ColdStorageManager(
+                $app->make(Factories\ColdStorageFactory::class),
+                config('laravel-simple-cold-storage', [])
+            );
+        });
+
+        // Bind manager to 'laravel-simple-cold-storage' for facade
+        $this->app->singleton('laravel-simple-cold-storage', function ($app) {
+            return $app->make(ColdStorageManager::class);
         });
     }
 }
