@@ -29,7 +29,10 @@ class ColdStorageFactoryTest extends TestCase
 
     public function test_creates_local_storage()
     {
-        $storage = $this->factory->create('local', ['encoder' => 'json']);
+        $storage = $this->factory->create('local', [
+            'encoder' => 'json',
+            'base_path' => '/tmp/test',
+        ]);
 
         $this->assertInstanceOf(LocalFileSystemColdStorage::class, $storage);
     }

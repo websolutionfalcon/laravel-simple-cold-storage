@@ -25,6 +25,9 @@ class EndToEndTest extends TestCase
             $table->unique(['type', 'identifier', 'variant']);
             $table->index(['type', 'identifier']);
         });
+
+        // Override default storage to use mysql for these tests
+        config(['laravel-simple-cold-storage.default' => 'mysql']);
     }
 
     protected function tearDown(): void
