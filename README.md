@@ -4,45 +4,30 @@
 [![Total Downloads](https://img.shields.io/packagist/dt/websolutionfalcon/laravel-simple-cold-storage.svg?style=flat-square)](https://packagist.org/packages/websolutionfalcon/laravel-simple-cold-storage)
 ![GitHub Actions](https://github.com/websolutionfalcon/laravel-simple-cold-storage/actions/workflows/main.yml/badge.svg)
 
-A simple Laravel package for storing data to the local filesystem using a clean, type-safe API with StorageKey DTOs.
+A simple, extensible Laravel package for storing data to the local filesystem using a clean, type-safe API with StorageKey DTOs.
 
 ## Features
 
-- **Simple local filesystem storage**: Store data as JSON files
+- **Dead simple**: One main class, minimal configuration
+- **Easily extensible**: Create custom encoders and storage implementations
 - **Type-safe API**: Modern PHP 8.2+ with readonly properties
 - **StorageKey DTO**: Organized storage with type, identifier, and optional variant
-- **Automatic directory creation**: Creates directory structure automatically
 - **Atomic writes**: Uses temp file + rename for data integrity
-- **Clean architecture**: Encoder abstraction, factory pattern, comprehensive testing
+- **JSON encoding**: Built-in JSON encoder, add your own encoders easily
 
 ## Installation
-
-Install the package via composer:
 
 ```bash
 composer require websolutionfalcon/laravel-simple-cold-storage
 ```
 
-Publish the configuration file:
+Publish the configuration file (optional):
 
 ```bash
 php artisan vendor:publish --provider="Websolutionfalcon\LaravelSimpleColdStorage\LaravelSimpleColdStorageServiceProvider" --tag="config"
 ```
 
-## Configuration
-
-The configuration file `config/laravel-simple-cold-storage.php`:
-
-```php
-return [
-    'base_path' => env('COLD_STORAGE_PATH', storage_path('cold-storage')),
-    'encoder' => 'json',
-];
-```
-
-## Usage
-
-### Basic Operations
+## Quick Start
 
 ```php
 use Websolutionfalcon\LaravelSimpleColdStorage\DTOs\StorageKey;
@@ -52,11 +37,7 @@ use Websolutionfalcon\LaravelSimpleColdStorage\Facades\LaravelSimpleColdStorage;
 $key = new StorageKey('orders', '12345', 'archived');
 
 // Store data
-LaravelSimpleColdStorage::store([
-    'order_id' => 12345,
-    'total' => 99.99,
-    'items' => [...],
-], $key);
+LaravelSimpleColdStorage::store(['order_id' => 12345, 'total' => 99.99], $key);
 
 // Retrieve data
 $data = LaravelSimpleColdStorage::retrieve($key);
@@ -70,28 +51,245 @@ if (LaravelSimpleColdStorage::exists($key)) {
 LaravelSimpleColdStorage::delete($key);
 ```
 
-### StorageKey
+## Configuration
 
-Data is identified by a `StorageKey` composed of:
-- **type**: Category or entity type (e.g., "orders", "users")
-- **identifier**: Unique identifier within the type (e.g., user ID)
-- **variant** (optional): Version or variant (e.g., "archived", "backup")
+`config/laravel-simple-cold-storage.php`:
 
 ```php
-// Create a key
+return [
+    'base_path' => env('COLD_STORAGE_PATH', storage_path('cold-storage')),
+
+    // Use custom storage implementation
+    'storage' => \Websolutionfalcon\LaravelSimpleColdStorage\ColdStorage::class,
+
+    // Use custom encoder
+    'encoder' => \Websolutionfalcon\LaravelSimpleColdStorage\Encoders\JsonEncoder::class,
+];
+```
+
+## Extending with Custom Encoders
+
+### 1. Create Your Encoder
+
+Create a custom encoder in your Laravel application:
+
+```php
+// app/ColdStorage/Encoders/MsgPackEncoder.php
+
+namespace App\ColdStorage\Encoders;
+
+use Websolutionfalcon\LaravelSimpleColdStorage\Contracts\EncoderInterface;
+use Websolutionfalcon\LaravelSimpleColdStorage\Exceptions\EncodingException;
+
+class MsgPackEncoder implements EncoderInterface
+{
+    public function encode(mixed $data): string
+    {
+        try {
+            return msgpack_pack($data);
+        } catch (\Exception $e) {
+            throw new EncodingException('Failed to encode: ' . $e->getMessage(), 0, $e);
+        }
+    }
+
+    public function decode(string $data): mixed
+    {
+        try {
+            return msgpack_unpack($data);
+        } catch (\Exception $e) {
+            throw new EncodingException('Failed to decode: ' . $e->getMessage(), 0, $e);
+        }
+    }
+
+    public function getContentType(): string
+    {
+        return 'application/msgpack';
+    }
+}
+```
+
+### 2. Configure Your Encoder
+
+Update your published config file:
+
+```php
+// config/laravel-simple-cold-storage.php
+
+return [
+    'base_path' => storage_path('cold-storage'),
+    'encoder' => \App\ColdStorage\Encoders\MsgPackEncoder::class,
+];
+```
+
+That's it! The package will now use your custom encoder.
+
+## Extending with Custom Storage
+
+### 1. Create Your Storage Implementation
+
+```php
+// app/ColdStorage/Storages/S3ColdStorage.php
+
+namespace App\ColdStorage\Storages;
+
+use Illuminate\Support\Facades\Storage;
+use Websolutionfalcon\LaravelSimpleColdStorage\Contracts\ColdStorageInterface;
+use Websolutionfalcon\LaravelSimpleColdStorage\Contracts\EncoderInterface;
+use Websolutionfalcon\LaravelSimpleColdStorage\DTOs\StorageKey;
+use Websolutionfalcon\LaravelSimpleColdStorage\Exceptions\StorageNotFoundException;
+
+class S3ColdStorage implements ColdStorageInterface
+{
+    public function __construct(
+        protected EncoderInterface $encoder,
+        protected string $basePath,
+        protected string $disk = 's3'
+    ) {}
+
+    public function store(mixed $data, StorageKey $key): void
+    {
+        $encoded = $this->encoder->encode($data);
+        $path = $this->getPath($key);
+
+        Storage::disk($this->disk)->put($path, $encoded);
+    }
+
+    public function retrieve(StorageKey $key): mixed
+    {
+        $path = $this->getPath($key);
+
+        if (!Storage::disk($this->disk)->exists($path)) {
+            throw new StorageNotFoundException("Not found: {$key}");
+        }
+
+        $encoded = Storage::disk($this->disk)->get($path);
+        return $this->encoder->decode($encoded);
+    }
+
+    public function delete(StorageKey $key): bool
+    {
+        $path = $this->getPath($key);
+
+        if (!Storage::disk($this->disk)->exists($path)) {
+            return false;
+        }
+
+        return Storage::disk($this->disk)->delete($path);
+    }
+
+    public function exists(StorageKey $key): bool
+    {
+        return Storage::disk($this->disk)->exists($this->getPath($key));
+    }
+
+    protected function getPath(StorageKey $key): string
+    {
+        $filename = $key->identifier;
+        if ($key->variant) {
+            $filename .= '.' . $key->variant;
+        }
+        $filename .= '.json';
+
+        return $this->basePath . '/' . $key->type . '/' . $filename;
+    }
+}
+```
+
+### 2. Configure Your Storage
+
+```php
+// config/laravel-simple-cold-storage.php
+
+return [
+    'base_path' => 'archives',  // S3 prefix
+    'storage' => \App\ColdStorage\Storages\S3ColdStorage::class,
+    'encoder' => \Websolutionfalcon\LaravelSimpleColdStorage\Encoders\JsonEncoder::class,
+];
+```
+
+### 3. Or Bind in Service Provider
+
+For more control, bind in your AppServiceProvider:
+
+```php
+// app/Providers/AppServiceProvider.php
+
+use App\ColdStorage\Storages\S3ColdStorage;
+use Websolutionfalcon\LaravelSimpleColdStorage\Contracts\ColdStorageInterface;
+use Websolutionfalcon\LaravelSimpleColdStorage\Contracts\EncoderInterface;
+
+public function register()
+{
+    $this->app->singleton(ColdStorageInterface::class, function ($app) {
+        $encoder = $app->make(EncoderInterface::class);
+        return new S3ColdStorage($encoder, 'archives', 's3');
+    });
+}
+```
+
+## Use Cases
+
+### Archive Old Data
+
+```php
+$oldOrders = Order::where('created_at', '<', now()->subYears(2))->get();
+
+foreach ($oldOrders as $order) {
+    $key = new StorageKey('orders', (string) $order->id, 'archived');
+
+    LaravelSimpleColdStorage::store([
+        'order_data' => $order->toArray(),
+        'items' => $order->items->toArray(),
+    ], $key);
+
+    $order->update(['archived_key' => $key->toString()]);
+    $order->delete();
+}
+```
+
+### Versioned Backups
+
+```php
+$version = now()->format('Y-m-d-His');
+$key = new StorageKey('backups', 'database', $version);
+
+LaravelSimpleColdStorage::store([
+    'tables' => $databaseDump,
+    'created_at' => now(),
+], $key);
+```
+
+### Session Data
+
+```php
+$key = new StorageKey('sessions', session()->getId(), 'cart');
+
+LaravelSimpleColdStorage::store([
+    'items' => $cart->items,
+    'total' => $cart->total,
+], $key);
+```
+
+## StorageKey
+
+The `StorageKey` DTO identifies stored data:
+
+```php
+// With variant
 $key = new StorageKey('users', '123', 'profile');
 
-// Create from string
+// Without variant
+$key = new StorageKey('orders', '456');
+
+// From string
 $key = StorageKey::fromString('users:123:profile');
 
-// Convert to string
-$keyString = $key->toString(); // "users:123:profile"
-$keyString = (string) $key;     // "users:123:profile"
+// To string
+$str = $key->toString(); // "users:123:profile"
+$str = (string) $key;     // "users:123:profile"
 ```
 
 ### File Structure
-
-Files are stored in a hierarchical structure:
 
 ```
 storage/cold-storage/
@@ -100,125 +298,146 @@ storage/cold-storage/
     12345.archived.json        # StorageKey('orders', '12345', 'archived')
   users/
     789.profile.json           # StorageKey('users', '789', 'profile')
-  chats/
-    456.messages.json          # StorageKey('chats', '456', 'messages')
-```
-
-## Use Cases
-
-### 1. Archive Old User Data
-
-```php
-use Websolutionfalcon\LaravelSimpleColdStorage\DTOs\StorageKey;
-use Websolutionfalcon\LaravelSimpleColdStorage\Facades\LaravelSimpleColdStorage;
-
-// Archive inactive users
-$inactiveUsers = User::where('last_login_at', '<', now()->subYears(1))->get();
-
-foreach ($inactiveUsers as $user) {
-    $key = new StorageKey('users', (string) $user->id, 'archived');
-
-    LaravelSimpleColdStorage::store([
-        'profile' => $user->profile,
-        'settings' => $user->settings,
-        'activity' => $user->activity,
-        'archived_at' => now(),
-    ], $key);
-
-    // Store reference
-    $user->update(['archived' => true, 'archive_key' => $key->toString()]);
-}
-```
-
-### 2. Versioned Backups
-
-```php
-// Create versioned backups
-$timestamp = now()->format('Y-m-d-His');
-$key = new StorageKey('backups', 'database', $timestamp);
-
-LaravelSimpleColdStorage::store([
-    'tables' => $databaseDump,
-    'created_at' => now(),
-], $key);
-
-// Retrieve specific version
-$backup = LaravelSimpleColdStorage::retrieve(
-    new StorageKey('backups', 'database', '2025-01-15-120000')
-);
-```
-
-### 3. Chat Message Archives
-
-```php
-// Archive old chat messages by conversation
-$conversationId = '789';
-$key = new StorageKey('chats', $conversationId, 'messages');
-
-$oldMessages = Message::where('conversation_id', $conversationId)
-    ->where('created_at', '<', now()->subMonths(6))
-    ->get();
-
-LaravelSimpleColdStorage::store([
-    'conversation_id' => $conversationId,
-    'messages' => $oldMessages->toArray(),
-    'count' => $oldMessages->count(),
-], $key);
-
-// Delete old messages from database
-$oldMessages->each->delete();
-```
-
-### 4. Temporary Data Storage
-
-```php
-// Store temporary processing results
-$key = new StorageKey('temp', session()->getId(), 'processing');
-
-LaravelSimpleColdStorage::store([
-    'step' => 'processing',
-    'data' => $intermediateResults,
-    'timestamp' => now(),
-], $key);
-
-// Retrieve later
-if (LaravelSimpleColdStorage::exists($key)) {
-    $tempData = LaravelSimpleColdStorage::retrieve($key);
-}
-
-// Clean up
-LaravelSimpleColdStorage::delete($key);
 ```
 
 ## Dependency Injection
 
 ```php
-use Websolutionfalcon\LaravelSimpleColdStorage\ColdStorageManager;
+use Websolutionfalcon\LaravelSimpleColdStorage\Contracts\ColdStorageInterface;
 use Websolutionfalcon\LaravelSimpleColdStorage\DTOs\StorageKey;
 
-class ArchiveService
+class OrderService
 {
     public function __construct(
-        protected ColdStorageManager $coldStorage
+        protected ColdStorageInterface $coldStorage
     ) {}
 
     public function archiveOrder(Order $order): void
     {
         $key = new StorageKey('orders', (string) $order->id, 'archived');
-
-        $this->coldStorage->store([
-            'order_data' => $order->toArray(),
-            'items' => $order->items->toArray(),
-        ], $key);
-    }
-
-    public function restoreOrder(string $orderId): array
-    {
-        $key = new StorageKey('orders', $orderId, 'archived');
-        return $this->coldStorage->retrieve($key);
+        $this->coldStorage->store($order->toArray(), $key);
     }
 }
 ```
+
+## Example: Custom MySQL Storage
+
+Here's a complete example of creating a MySQL storage implementation:
+
+```php
+// app/ColdStorage/Storages/MySqlColdStorage.php
+
+namespace App\ColdStorage\Storages;
+
+use Illuminate\Support\Facades\DB;
+use Websolutionfalcon\LaravelSimpleColdStorage\Contracts\ColdStorageInterface;
+use Websolutionfalcon\LaravelSimpleColdStorage\Contracts\EncoderInterface;
+use Websolutionfalcon\LaravelSimpleColdStorage\DTOs\StorageKey;
+use Websolutionfalcon\LaravelSimpleColdStorage\Exceptions\StorageNotFoundException;
+
+class MySqlColdStorage implements ColdStorageInterface
+{
+    public function __construct(
+        protected EncoderInterface $encoder,
+        protected string $basePath,  // Used as table name
+        protected ?string $connection = null
+    ) {}
+
+    public function store(mixed $data, StorageKey $key): void
+    {
+        $encoded = $this->encoder->encode($data);
+
+        DB::connection($this->connection)->table($this->basePath)->updateOrInsert(
+            [
+                'type' => $key->type,
+                'identifier' => $key->identifier,
+                'variant' => $key->variant,
+            ],
+            [
+                'data' => $encoded,
+                'updated_at' => now(),
+                'created_at' => now(),
+            ]
+        );
+    }
+
+    public function retrieve(StorageKey $key): mixed
+    {
+        $record = DB::connection($this->connection)
+            ->table($this->basePath)
+            ->where('type', $key->type)
+            ->where('identifier', $key->identifier)
+            ->where('variant', $key->variant)
+            ->first();
+
+        if (!$record) {
+            throw new StorageNotFoundException("Not found: {$key}");
+        }
+
+        return $this->encoder->decode($record->data);
+    }
+
+    public function delete(StorageKey $key): bool
+    {
+        return DB::connection($this->connection)
+            ->table($this->basePath)
+            ->where('type', $key->type)
+            ->where('identifier', $key->identifier)
+            ->where('variant', $key->variant)
+            ->delete() > 0;
+    }
+
+    public function exists(StorageKey $key): bool
+    {
+        return DB::connection($this->connection)
+            ->table($this->basePath)
+            ->where('type', $key->type)
+            ->where('identifier', $key->identifier)
+            ->where('variant', $key->variant)
+            ->exists();
+    }
+}
+```
+
+Then configure it:
+
+```php
+// config/laravel-simple-cold-storage.php
+return [
+    'base_path' => 'cold_storage',  // table name
+    'storage' => \App\ColdStorage\Storages\MySqlColdStorage::class,
+];
+```
+
+## Testing
+
+Run the package tests:
+
+```bash
+composer test
+```
+
+Run with coverage:
+
+```bash
+composer test-coverage
+```
+
+## Architecture
+
+The package provides:
+
+- **Contracts**: `ColdStorageInterface`, `EncoderInterface`
+- **Default Storage**: `ColdStorage` (local filesystem)
+- **Default Encoder**: `JsonEncoder`
+- **DTO**: `StorageKey` for type-safe keys
+- **Exceptions**: Custom exceptions for error handling
+
+You extend by:
+
+1. **Create** a class implementing `ColdStorageInterface` or `EncoderInterface`
+2. **Configure** it in `config/laravel-simple-cold-storage.php`
+3. **Done** - the package will use your implementation
 
 ## Error Handling
 
@@ -232,86 +451,15 @@ try {
 } catch (StorageNotFoundException $e) {
     // Data not found
 } catch (EncodingException $e) {
-    // Failed to encode/decode data
+    // Encoding/decoding failed
 } catch (InvalidStorageKeyException $e) {
-    // Invalid storage key format
+    // Invalid key format
 }
-```
-
-## Testing
-
-Run the package tests:
-
-```bash
-composer test
-```
-
-Run specific test suites:
-
-```bash
-# Unit tests only
-vendor/bin/phpunit --testsuite Unit
-
-# Integration tests only
-vendor/bin/phpunit --testsuite Integration
-```
-
-Run tests with coverage:
-
-```bash
-composer test-coverage
-```
-
-## Architecture
-
-### Components
-
-- **StorageKey DTO**: Immutable value object for identifying stored data
-- **EncoderInterface**: Abstraction for data serialization (JSON)
-- **ColdStorageInterface**: Storage contract
-- **LocalFileSystemColdStorage**: Filesystem implementation with atomic writes
-- **ColdStorageFactory**: Creates storage instances
-- **ColdStorageManager**: Main facade accessor
-
-### How It Works
-
-1. Create a `StorageKey` with type, identifier, and optional variant
-2. Store data - it gets JSON-encoded and saved to the filesystem
-3. File path: `{base_path}/{type}/{identifier}[.{variant}].json`
-4. Atomic writes ensure data integrity
-5. Retrieve using the same StorageKey
-
-## Extending
-
-### Adding Custom Encoders
-
-```php
-use Websolutionfalcon\LaravelSimpleColdStorage\Contracts\EncoderInterface;
-
-class MsgPackEncoder implements EncoderInterface
-{
-    public function encode(mixed $data): string
-    {
-        return msgpack_pack($data);
-    }
-
-    public function decode(string $data): mixed
-    {
-        return msgpack_unpack($data);
-    }
-
-    public function getContentType(): string
-    {
-        return 'application/msgpack';
-    }
-}
-
-// Register in EncoderFactory
 ```
 
 ## Changelog
 
-Please see [CHANGELOG](CHANGELOG.md) for more information on what has changed recently.
+Please see [CHANGELOG](CHANGELOG.md) for recent changes.
 
 ## Contributing
 
@@ -319,7 +467,7 @@ Please see [CONTRIBUTING](CONTRIBUTING.md) for details.
 
 ## Security
 
-If you discover any security related issues, please email websolution.falcon@gmail.com instead of using the issue tracker.
+If you discover any security issues, please email websolution.falcon@gmail.com.
 
 ## Credits
 

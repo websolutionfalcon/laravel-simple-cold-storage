@@ -3,53 +3,43 @@
 namespace Websolutionfalcon\LaravelSimpleColdStorage;
 
 use Illuminate\Support\ServiceProvider;
+use Websolutionfalcon\LaravelSimpleColdStorage\Contracts\ColdStorageInterface;
+use Websolutionfalcon\LaravelSimpleColdStorage\Contracts\EncoderInterface;
 
 class LaravelSimpleColdStorageServiceProvider extends ServiceProvider
 {
-    /**
-     * Bootstrap the application services.
-     */
-    public function boot()
+    public function boot(): void
     {
         if ($this->app->runningInConsole()) {
-            // Publish config
             $this->publishes([
                 __DIR__.'/../config/config.php' => config_path('laravel-simple-cold-storage.php'),
             ], 'config');
         }
     }
 
-    /**
-     * Register the application services.
-     */
-    public function register()
+    public function register(): void
     {
-        // Automatically apply the package configuration
         $this->mergeConfigFrom(__DIR__.'/../config/config.php', 'laravel-simple-cold-storage');
 
-        // Register EncoderFactory as singleton
-        $this->app->singleton(Factories\EncoderFactory::class, function ($app) {
-            return new Factories\EncoderFactory;
+        // Bind encoder from config
+        $this->app->singleton(EncoderInterface::class, function ($app) {
+            $encoderClass = config('laravel-simple-cold-storage.encoder');
+
+            return new $encoderClass;
         });
 
-        // Register ColdStorageFactory as singleton
-        $this->app->singleton(Factories\ColdStorageFactory::class, function ($app) {
-            return new Factories\ColdStorageFactory(
-                $app->make(Factories\EncoderFactory::class)
-            );
+        // Bind storage from config
+        $this->app->singleton(ColdStorageInterface::class, function ($app) {
+            $storageClass = config('laravel-simple-cold-storage.storage');
+            $encoder = $app->make(EncoderInterface::class);
+            $basePath = config('laravel-simple-cold-storage.base_path');
+
+            return new $storageClass($encoder, $basePath);
         });
 
-        // Register ColdStorageManager as singleton
-        $this->app->singleton(ColdStorageManager::class, function ($app) {
-            return new ColdStorageManager(
-                $app->make(Factories\ColdStorageFactory::class),
-                config('laravel-simple-cold-storage', [])
-            );
-        });
-
-        // Bind manager to 'laravel-simple-cold-storage' for facade
+        // Bind facade accessor
         $this->app->singleton('laravel-simple-cold-storage', function ($app) {
-            return $app->make(ColdStorageManager::class);
+            return $app->make(ColdStorageInterface::class);
         });
     }
 }

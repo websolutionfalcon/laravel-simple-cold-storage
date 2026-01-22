@@ -1,24 +1,21 @@
 <?php
 
-namespace Websolutionfalcon\LaravelSimpleColdStorage\Storage;
+namespace Websolutionfalcon\LaravelSimpleColdStorage;
 
+use Websolutionfalcon\LaravelSimpleColdStorage\Contracts\ColdStorageInterface;
 use Websolutionfalcon\LaravelSimpleColdStorage\Contracts\EncoderInterface;
 use Websolutionfalcon\LaravelSimpleColdStorage\DTOs\StorageKey;
-use Websolutionfalcon\LaravelSimpleColdStorage\Exceptions\StorageNotFoundException;
 
-class LocalFileSystemColdStorage extends AbstractColdStorage
+class ColdStorage implements ColdStorageInterface
 {
-    protected string $basePath;
+    public function __construct(
+        protected EncoderInterface $encoder,
+        protected string $basePath
+    ) {}
 
-    public function __construct(EncoderInterface $encoder, array $config = [])
+    public function store(mixed $data, StorageKey $key): void
     {
-        parent::__construct($encoder, $config);
-
-        $this->basePath = $config['base_path'] ?? storage_path('cold-storage');
-    }
-
-    protected function doStore(string $encoded, StorageKey $key): void
-    {
+        $encoded = $this->encoder->encode($data);
         $filePath = $this->getFilePath($key);
         $directory = dirname($filePath);
 
@@ -26,26 +23,28 @@ class LocalFileSystemColdStorage extends AbstractColdStorage
             mkdir($directory, 0755, true);
         }
 
-        // Atomic write using temporary file + rename
+        // Atomic write
         $tempPath = $filePath.'.tmp.'.uniqid();
         file_put_contents($tempPath, $encoded);
         rename($tempPath, $filePath);
     }
 
-    protected function doRetrieve(StorageKey $key): string
+    public function retrieve(StorageKey $key): mixed
     {
         $filePath = $this->getFilePath($key);
 
         if (! file_exists($filePath)) {
-            throw new StorageNotFoundException(
+            throw new Exceptions\StorageNotFoundException(
                 "Storage not found for key: {$key->toString()}"
             );
         }
 
-        return file_get_contents($filePath);
+        $encoded = file_get_contents($filePath);
+
+        return $this->encoder->decode($encoded);
     }
 
-    protected function doDelete(StorageKey $key): bool
+    public function delete(StorageKey $key): bool
     {
         $filePath = $this->getFilePath($key);
 
@@ -56,7 +55,7 @@ class LocalFileSystemColdStorage extends AbstractColdStorage
         return unlink($filePath);
     }
 
-    protected function doExists(StorageKey $key): bool
+    public function exists(StorageKey $key): bool
     {
         return file_exists($this->getFilePath($key));
     }

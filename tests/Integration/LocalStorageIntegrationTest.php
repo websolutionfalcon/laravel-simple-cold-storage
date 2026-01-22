@@ -3,14 +3,14 @@
 namespace Websolutionfalcon\LaravelSimpleColdStorage\Tests\Integration;
 
 use PHPUnit\Framework\TestCase;
+use Websolutionfalcon\LaravelSimpleColdStorage\ColdStorage;
 use Websolutionfalcon\LaravelSimpleColdStorage\DTOs\StorageKey;
 use Websolutionfalcon\LaravelSimpleColdStorage\Encoders\JsonEncoder;
 use Websolutionfalcon\LaravelSimpleColdStorage\Exceptions\StorageNotFoundException;
-use Websolutionfalcon\LaravelSimpleColdStorage\Storage\LocalFileSystemColdStorage;
 
 class LocalStorageIntegrationTest extends TestCase
 {
-    protected LocalFileSystemColdStorage $storage;
+    protected ColdStorage $storage;
 
     protected string $tempDir;
 
@@ -21,9 +21,7 @@ class LocalStorageIntegrationTest extends TestCase
         $this->tempDir = sys_get_temp_dir().'/cold-storage-test-'.uniqid();
         mkdir($this->tempDir, 0755, true);
 
-        $this->storage = new LocalFileSystemColdStorage(new JsonEncoder, [
-            'base_path' => $this->tempDir,
-        ]);
+        $this->storage = new ColdStorage(new JsonEncoder, $this->tempDir);
     }
 
     protected function tearDown(): void
