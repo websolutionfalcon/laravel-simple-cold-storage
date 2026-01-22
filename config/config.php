@@ -10,7 +10,7 @@ return [
     |
     */
 
-    'default' => env('COLD_STORAGE_DEFAULT', 'mysql'),
+    'default' => env('COLD_STORAGE_DEFAULT', 'local'),
 
     /*
     |--------------------------------------------------------------------------
@@ -40,7 +40,6 @@ return [
             'driver' => 's3',
             'encoder' => 'json',
             'disk' => env('COLD_STORAGE_S3_DISK', 's3'),
-            'bucket' => env('COLD_STORAGE_S3_BUCKET'),
             'prefix' => env('COLD_STORAGE_S3_PREFIX', 'cold-storage'),
         ],
     ],
