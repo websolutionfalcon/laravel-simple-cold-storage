@@ -1,0 +1,54 @@
+{
+    "name": "websolutionfalcon/laravel-simple-cold-storage",
+    "description": "This package provide simple cold storage for laravel application",
+    "keywords": [
+        "websolutionfalcon",
+        "laravel-simple-cold-storage"
+    ],
+    "homepage": "https://github.com/websolutionfalcon/laravel-simple-cold-storage",
+    "license": "MIT",
+    "type": "library",
+    "authors": [
+        {
+            "name": "Slava Mehovich",
+            "email": "websolution.falcon@gmail.com",
+            "role": "Developer"
+        }
+    ],
+    "require": {
+        "php": "^7.4|^8.0",
+        "illuminate/support": "^8.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^6.0",
+        "phpunit/phpunit": "^9.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Websolutionfalcon\\LaravelSimpleColdStorage\\": "src"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Websolutionfalcon\\LaravelSimpleColdStorage\\Tests\\": "tests"
+        }
+    },
+    "scripts": {
+        "test": "vendor/bin/phpunit",
+        "test-coverage": "vendor/bin/phpunit --coverage-html coverage"
+
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Websolutionfalcon\\LaravelSimpleColdStorage\\LaravelSimpleColdStorageServiceProvider"
+            ],
+            "aliases": {
+                "LaravelSimpleColdStorage": "Websolutionfalcon\\LaravelSimpleColdStorage\\LaravelSimpleColdStorageFacade"
+            }
+        }
+    }
+}
