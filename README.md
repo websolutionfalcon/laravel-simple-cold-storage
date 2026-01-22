@@ -4,33 +4,16 @@
 [![Total Downloads](https://img.shields.io/packagist/dt/websolutionfalcon/laravel-simple-cold-storage.svg?style=flat-square)](https://packagist.org/packages/websolutionfalcon/laravel-simple-cold-storage)
 ![GitHub Actions](https://github.com/websolutionfalcon/laravel-simple-cold-storage/actions/workflows/main.yml/badge.svg)
 
-A flexible Laravel package for implementing storage-agnostic cold storage solutions. Store and retrieve data using a clean, type-safe API with support for multiple storage backends (MySQL, Local Filesystem, S3).
+A simple Laravel package for storing data to the local filesystem using a clean, type-safe API with StorageKey DTOs.
 
 ## Features
 
-- **Storage-agnostic architecture**: Use StorageKey DTOs to identify data across any storage backend
-- **Multiple storage backends**: MySQL, Local Filesystem, S3 (easily extensible)
-- **Encoder abstraction**: JSON encoding with support for future formats
-- **Type-safe API**: Modern PHP 8.2+ with readonly properties and typed methods
-- **Factory pattern**: Clean dependency injection and lazy-loading
-- **Comprehensive testing**: Unit and integration tests included
-- **Laravel integration**: Service provider, facade, and configuration support
-
-## Architecture Overview
-
-### StorageKey DTO
-
-Data is identified by a `StorageKey` composed of:
-- **type**: Category or entity type (e.g., "orders", "users")
-- **identifier**: Unique identifier within the type (e.g., user ID)
-- **variant** (optional): Version or variant (e.g., "archived", "backup")
-
-### Storage Backends
-
-Each backend interprets StorageKey differently:
-- **MySQL**: Columns (type, identifier, variant)
-- **Local Filesystem**: Directory structure (`{type}/{identifier}.{variant}.json`)
-- **S3**: Object keys (`{prefix}/{type}/{identifier}.{variant}.json`)
+- **Simple local filesystem storage**: Store data as JSON files
+- **Type-safe API**: Modern PHP 8.2+ with readonly properties
+- **StorageKey DTO**: Organized storage with type, identifier, and optional variant
+- **Automatic directory creation**: Creates directory structure automatically
+- **Atomic writes**: Uses temp file + rename for data integrity
+- **Clean architecture**: Encoder abstraction, factory pattern, comprehensive testing
 
 ## Installation
 
@@ -46,43 +29,14 @@ Publish the configuration file:
 php artisan vendor:publish --provider="Websolutionfalcon\LaravelSimpleColdStorage\LaravelSimpleColdStorageServiceProvider" --tag="config"
 ```
 
-Publish and run the migration (for MySQL driver):
-
-```bash
-php artisan vendor:publish --provider="Websolutionfalcon\LaravelSimpleColdStorage\LaravelSimpleColdStorageServiceProvider" --tag="migrations"
-php artisan migrate
-```
-
 ## Configuration
 
-The configuration file `config/laravel-simple-cold-storage.php` defines storage backends:
+The configuration file `config/laravel-simple-cold-storage.php`:
 
 ```php
 return [
-    'default' => 'mysql',
-
-    'storages' => [
-        'mysql' => [
-            'driver' => 'mysql',
-            'encoder' => 'json',
-            'table' => 'cold_storage',
-            'connection' => null,
-        ],
-
-        'local' => [
-            'driver' => 'local',
-            'encoder' => 'json',
-            'base_path' => storage_path('cold-storage'),
-        ],
-
-        's3' => [
-            'driver' => 's3',
-            'encoder' => 'json',
-            'disk' => 's3',
-            'bucket' => env('COLD_STORAGE_S3_BUCKET'),
-            'prefix' => 'cold-storage',
-        ],
-    ],
+    'base_path' => env('COLD_STORAGE_PATH', storage_path('cold-storage')),
+    'encoder' => 'json',
 ];
 ```
 
@@ -116,25 +70,17 @@ if (LaravelSimpleColdStorage::exists($key)) {
 LaravelSimpleColdStorage::delete($key);
 ```
 
-### Using Specific Storage Backends
+### StorageKey
+
+Data is identified by a `StorageKey` composed of:
+- **type**: Category or entity type (e.g., "orders", "users")
+- **identifier**: Unique identifier within the type (e.g., user ID)
+- **variant** (optional): Version or variant (e.g., "archived", "backup")
 
 ```php
-// Store in MySQL (default)
-LaravelSimpleColdStorage::store($data, $key, 'mysql');
+// Create a key
+$key = new StorageKey('users', '123', 'profile');
 
-// Store in local filesystem
-LaravelSimpleColdStorage::store($data, $key, 'local');
-
-// Store in S3
-LaravelSimpleColdStorage::store($data, $key, 's3');
-
-// Retrieve from specific storage
-$data = LaravelSimpleColdStorage::retrieve($key, 's3');
-```
-
-### StorageKey String Representation
-
-```php
 // Create from string
 $key = StorageKey::fromString('users:123:profile');
 
@@ -143,13 +89,19 @@ $keyString = $key->toString(); // "users:123:profile"
 $keyString = (string) $key;     // "users:123:profile"
 ```
 
-### Working Without Variant
+### File Structure
 
-```php
-// Variant is optional
-$key = new StorageKey('products', '456');
+Files are stored in a hierarchical structure:
 
-LaravelSimpleColdStorage::store(['name' => 'Product A'], $key);
+```
+storage/cold-storage/
+  orders/
+    12345.json                 # StorageKey('orders', '12345')
+    12345.archived.json        # StorageKey('orders', '12345', 'archived')
+  users/
+    789.profile.json           # StorageKey('users', '789', 'profile')
+  chats/
+    456.messages.json          # StorageKey('chats', '456', 'messages')
 ```
 
 ## Use Cases
@@ -178,22 +130,7 @@ foreach ($inactiveUsers as $user) {
 }
 ```
 
-### 2. Multi-Backend Strategy
-
-```php
-// Store frequently accessed data in MySQL
-$hotKey = new StorageKey('orders', '12345', 'hot');
-LaravelSimpleColdStorage::store($orderData, $hotKey, 'mysql');
-
-// Archive old data to S3
-$coldKey = new StorageKey('orders', '12345', 'cold');
-LaravelSimpleColdStorage::store($orderData, $coldKey, 's3');
-
-// Delete from MySQL after archiving to S3
-LaravelSimpleColdStorage::delete($hotKey, 'mysql');
-```
-
-### 3. Versioned Backups
+### 2. Versioned Backups
 
 ```php
 // Create versioned backups
@@ -203,16 +140,15 @@ $key = new StorageKey('backups', 'database', $timestamp);
 LaravelSimpleColdStorage::store([
     'tables' => $databaseDump,
     'created_at' => now(),
-], $key, 's3');
+], $key);
 
 // Retrieve specific version
 $backup = LaravelSimpleColdStorage::retrieve(
-    new StorageKey('backups', 'database', '2025-01-15-120000'),
-    's3'
+    new StorageKey('backups', 'database', '2025-01-15-120000')
 );
 ```
 
-### 4. Chat Message Archives
+### 3. Chat Message Archives
 
 ```php
 // Archive old chat messages by conversation
@@ -227,79 +163,31 @@ LaravelSimpleColdStorage::store([
     'conversation_id' => $conversationId,
     'messages' => $oldMessages->toArray(),
     'count' => $oldMessages->count(),
-], $key, 'local');
+], $key);
 
 // Delete old messages from database
 $oldMessages->each->delete();
 ```
 
-## Storage Backends
+### 4. Temporary Data Storage
 
-### MySQL
-
-Stores data in a database table with type, identifier, variant columns.
-
-**Configuration:**
 ```php
-'mysql' => [
-    'driver' => 'mysql',
-    'encoder' => 'json',
-    'table' => 'cold_storage',
-    'connection' => null, // Use default connection
-]
-```
+// Store temporary processing results
+$key = new StorageKey('temp', session()->getId(), 'processing');
 
-**Table Schema:**
-```sql
-id, type, identifier, variant, data (longtext), created_at, updated_at
-UNIQUE KEY (type, identifier, variant)
-INDEX (type)
-INDEX (type, identifier)
-```
+LaravelSimpleColdStorage::store([
+    'step' => 'processing',
+    'data' => $intermediateResults,
+    'timestamp' => now(),
+], $key);
 
-### Local Filesystem
+// Retrieve later
+if (LaravelSimpleColdStorage::exists($key)) {
+    $tempData = LaravelSimpleColdStorage::retrieve($key);
+}
 
-Stores data as JSON files in a local directory structure.
-
-**Configuration:**
-```php
-'local' => [
-    'driver' => 'local',
-    'encoder' => 'json',
-    'base_path' => storage_path('cold-storage'),
-]
-```
-
-**File Structure:**
-```
-cold-storage/
-  orders/
-    12345.json
-    12345.archived.json
-  users/
-    789.profile.json
-```
-
-### S3
-
-Stores data as JSON objects in an S3-compatible storage service.
-
-**Configuration:**
-```php
-'s3' => [
-    'driver' => 's3',
-    'encoder' => 'json',
-    'disk' => 's3', // Laravel filesystem disk
-    'bucket' => env('COLD_STORAGE_S3_BUCKET'),
-    'prefix' => 'cold-storage',
-]
-```
-
-**Object Keys:**
-```
-cold-storage/orders/12345.json
-cold-storage/orders/12345.archived.json
-cold-storage/users/789.profile.json
+// Clean up
+LaravelSimpleColdStorage::delete($key);
 ```
 
 ## Dependency Injection
@@ -374,6 +262,25 @@ Run tests with coverage:
 composer test-coverage
 ```
 
+## Architecture
+
+### Components
+
+- **StorageKey DTO**: Immutable value object for identifying stored data
+- **EncoderInterface**: Abstraction for data serialization (JSON)
+- **ColdStorageInterface**: Storage contract
+- **LocalFileSystemColdStorage**: Filesystem implementation with atomic writes
+- **ColdStorageFactory**: Creates storage instances
+- **ColdStorageManager**: Main facade accessor
+
+### How It Works
+
+1. Create a `StorageKey` with type, identifier, and optional variant
+2. Store data - it gets JSON-encoded and saved to the filesystem
+3. File path: `{base_path}/{type}/{identifier}[.{variant}].json`
+4. Atomic writes ensure data integrity
+5. Retrieve using the same StorageKey
+
 ## Extending
 
 ### Adding Custom Encoders
@@ -400,37 +307,6 @@ class MsgPackEncoder implements EncoderInterface
 }
 
 // Register in EncoderFactory
-```
-
-### Adding Custom Storage Backends
-
-```php
-use Websolutionfalcon\LaravelSimpleColdStorage\Storage\AbstractColdStorage;
-
-class RedisColdStorage extends AbstractColdStorage
-{
-    protected function doStore(string $encoded, StorageKey $key): void
-    {
-        // Implementation
-    }
-
-    protected function doRetrieve(StorageKey $key): string
-    {
-        // Implementation
-    }
-
-    protected function doDelete(StorageKey $key): bool
-    {
-        // Implementation
-    }
-
-    protected function doExists(StorageKey $key): bool
-    {
-        // Implementation
-    }
-}
-
-// Register in ColdStorageFactory
 ```
 
 ## Changelog

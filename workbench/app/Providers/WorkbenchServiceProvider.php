@@ -3,6 +3,8 @@
 namespace Workbench\App\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Workbench\App\Console\Commands\ArchiveOldMessages;
+use Workbench\App\Console\Commands\RestoreArchivedMessages;
 
 class WorkbenchServiceProvider extends ServiceProvider
 {
@@ -19,6 +21,11 @@ class WorkbenchServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                ArchiveOldMessages::class,
+                RestoreArchivedMessages::class,
+            ]);
+        }
     }
 }

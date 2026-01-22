@@ -10,68 +10,90 @@ use Websolutionfalcon\LaravelSimpleColdStorage\Factories\ColdStorageFactory;
 
 class ColdStorageManagerTest extends TestCase
 {
-    protected function createManager(array $config = []): ColdStorageManager
-    {
-        $defaultConfig = [
-            'default' => 'mysql',
-            'storages' => [
-                'mysql' => [
-                    'driver' => 'mysql',
-                    'encoder' => 'json',
-                ],
-            ],
-        ];
-
-        $factory = $this->createMock(ColdStorageFactory::class);
-        $storage = $this->createMock(ColdStorageInterface::class);
-
-        $factory->method('create')->willReturn($storage);
-
-        return new ColdStorageManager($factory, array_merge($defaultConfig, $config));
-    }
-
-    public function test_uses_default_storage_when_none_specified()
-    {
-        $manager = $this->createManager();
-        $key = new StorageKey('test', '1');
-
-        $storage = $manager->getStorage();
-
-        $this->assertInstanceOf(ColdStorageInterface::class, $storage);
-    }
-
-    public function test_throws_exception_for_non_existent_storage()
-    {
-        $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Storage configuration not found: nonexistent');
-
-        $manager = $this->createManager();
-        $manager->getStorage('nonexistent');
-    }
-
-    public function test_lazy_loads_storage_instances()
+    public function test_delegates_store_to_storage()
     {
         $factory = $this->createMock(ColdStorageFactory::class);
         $storage = $this->createMock(ColdStorageInterface::class);
 
         $factory->expects($this->once())
             ->method('create')
+            ->with('local', ['base_path' => '/tmp/test'])
             ->willReturn($storage);
 
-        $config = [
-            'default' => 'mysql',
-            'storages' => [
-                'mysql' => ['driver' => 'mysql', 'encoder' => 'json'],
-            ],
-        ];
-
+        $config = ['base_path' => '/tmp/test'];
         $manager = new ColdStorageManager($factory, $config);
 
-        // First call creates the storage
-        $storage1 = $manager->getStorage('mysql');
-        // Second call returns the same instance
-        $storage2 = $manager->getStorage('mysql');
+        $key = new StorageKey('test', '1');
+        $data = ['foo' => 'bar'];
 
-        $this->assertSame($storage1, $storage2);
+        $storage->expects($this->once())
+            ->method('store')
+            ->with($data, $key);
+
+        $manager->store($data, $key);
+    }
+
+    public function test_delegates_retrieve_to_storage()
+    {
+        $factory = $this->createMock(ColdStorageFactory::class);
+        $storage = $this->createMock(ColdStorageInterface::class);
+
+        $factory->method('create')->willReturn($storage);
+
+        $manager = new ColdStorageManager($factory, ['base_path' => '/tmp/test']);
+
+        $key = new StorageKey('test', '1');
+        $expectedData = ['foo' => 'bar'];
+
+        $storage->expects($this->once())
+            ->method('retrieve')
+            ->with($key)
+            ->willReturn($expectedData);
+
+        $result = $manager->retrieve($key);
+
+        $this->assertEquals($expectedData, $result);
+    }
+
+    public function test_delegates_delete_to_storage()
+    {
+        $factory = $this->createMock(ColdStorageFactory::class);
+        $storage = $this->createMock(ColdStorageInterface::class);
+
+        $factory->method('create')->willReturn($storage);
+
+        $manager = new ColdStorageManager($factory, ['base_path' => '/tmp/test']);
+
+        $key = new StorageKey('test', '1');
+
+        $storage->expects($this->once())
+            ->method('delete')
+            ->with($key)
+            ->willReturn(true);
+
+        $result = $manager->delete($key);
+
+        $this->assertTrue($result);
+    }
+
+    public function test_delegates_exists_to_storage()
+    {
+        $factory = $this->createMock(ColdStorageFactory::class);
+        $storage = $this->createMock(ColdStorageInterface::class);
+
+        $factory->method('create')->willReturn($storage);
+
+        $manager = new ColdStorageManager($factory, ['base_path' => '/tmp/test']);
+
+        $key = new StorageKey('test', '1');
+
+        $storage->expects($this->once())
+            ->method('exists')
+            ->with($key)
+            ->willReturn(true);
+
+        $result = $manager->exists($key);
+
+        $this->assertTrue($result);
     }
 }

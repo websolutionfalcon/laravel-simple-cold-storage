@@ -3,44 +3,23 @@
 return [
     /*
     |--------------------------------------------------------------------------
-    | Default Storage
+    | Base Path
     |--------------------------------------------------------------------------
     |
-    | The default storage backend to use when no specific storage is specified.
+    | The base directory where cold storage files will be stored.
     |
     */
 
-    'default' => env('COLD_STORAGE_DEFAULT', 'local'),
+    'base_path' => env('COLD_STORAGE_PATH', storage_path('cold-storage')),
 
     /*
     |--------------------------------------------------------------------------
-    | Storage Backends
+    | Encoder
     |--------------------------------------------------------------------------
     |
-    | Define your cold storage backends. Each backend can use a different
-    | driver (mysql, local, s3) and encoder (json).
+    | The encoder to use for serializing data. Currently only 'json' is supported.
     |
     */
 
-    'storages' => [
-        'mysql' => [
-            'driver' => 'mysql',
-            'encoder' => 'json',
-            'table' => env('COLD_STORAGE_TABLE', 'cold_storage'),
-            'connection' => env('COLD_STORAGE_CONNECTION', null),
-        ],
-
-        'local' => [
-            'driver' => 'local',
-            'encoder' => 'json',
-            'base_path' => env('COLD_STORAGE_PATH', storage_path('cold-storage')),
-        ],
-
-        's3' => [
-            'driver' => 's3',
-            'encoder' => 'json',
-            'disk' => env('COLD_STORAGE_S3_DISK', 's3'),
-            'prefix' => env('COLD_STORAGE_S3_PREFIX', 'cold-storage'),
-        ],
-    ],
+    'encoder' => 'json',
 ];
