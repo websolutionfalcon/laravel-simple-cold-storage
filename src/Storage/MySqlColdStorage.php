@@ -10,6 +10,7 @@ use Websolutionfalcon\LaravelSimpleColdStorage\Exceptions\StorageNotFoundExcepti
 class MySqlColdStorage extends AbstractColdStorage
 {
     protected string $table;
+
     protected ?string $connection;
 
     public function __construct(EncoderInterface $encoder, array $config = [])
@@ -45,7 +46,7 @@ class MySqlColdStorage extends AbstractColdStorage
             ->where('variant', $key->variant)
             ->first();
 
-        if (!$record) {
+        if (! $record) {
             throw new StorageNotFoundException(
                 "Storage not found for key: {$key->toString()}"
             );

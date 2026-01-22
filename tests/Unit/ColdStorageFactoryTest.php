@@ -5,8 +5,8 @@ namespace Websolutionfalcon\LaravelSimpleColdStorage\Tests\Unit;
 use PHPUnit\Framework\TestCase;
 use Websolutionfalcon\LaravelSimpleColdStorage\Factories\ColdStorageFactory;
 use Websolutionfalcon\LaravelSimpleColdStorage\Factories\EncoderFactory;
-use Websolutionfalcon\LaravelSimpleColdStorage\Storage\MySqlColdStorage;
 use Websolutionfalcon\LaravelSimpleColdStorage\Storage\LocalFileSystemColdStorage;
+use Websolutionfalcon\LaravelSimpleColdStorage\Storage\MySqlColdStorage;
 use Websolutionfalcon\LaravelSimpleColdStorage\Storage\S3ColdStorage;
 
 class ColdStorageFactoryTest extends TestCase
@@ -16,7 +16,7 @@ class ColdStorageFactoryTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $encoderFactory = new EncoderFactory();
+        $encoderFactory = new EncoderFactory;
         $this->factory = new ColdStorageFactory($encoderFactory);
     }
 

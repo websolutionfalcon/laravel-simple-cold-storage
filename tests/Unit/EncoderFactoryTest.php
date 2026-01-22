@@ -13,7 +13,7 @@ class EncoderFactoryTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->factory = new EncoderFactory();
+        $this->factory = new EncoderFactory;
     }
 
     public function test_creates_json_encoder()

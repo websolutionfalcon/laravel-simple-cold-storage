@@ -11,16 +11,17 @@ use Websolutionfalcon\LaravelSimpleColdStorage\Storage\LocalFileSystemColdStorag
 class LocalStorageIntegrationTest extends TestCase
 {
     protected LocalFileSystemColdStorage $storage;
+
     protected string $tempDir;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->tempDir = sys_get_temp_dir() . '/cold-storage-test-' . uniqid();
+        $this->tempDir = sys_get_temp_dir().'/cold-storage-test-'.uniqid();
         mkdir($this->tempDir, 0755, true);
 
-        $this->storage = new LocalFileSystemColdStorage(new JsonEncoder(), [
+        $this->storage = new LocalFileSystemColdStorage(new JsonEncoder, [
             'base_path' => $this->tempDir,
         ]);
     }
@@ -33,13 +34,13 @@ class LocalStorageIntegrationTest extends TestCase
 
     protected function removeDirectory(string $dir): void
     {
-        if (!is_dir($dir)) {
+        if (! is_dir($dir)) {
             return;
         }
 
         $files = array_diff(scandir($dir), ['.', '..']);
         foreach ($files as $file) {
-            $path = $dir . '/' . $file;
+            $path = $dir.'/'.$file;
             is_dir($path) ? $this->removeDirectory($path) : unlink($path);
         }
         rmdir($dir);
@@ -74,7 +75,7 @@ class LocalStorageIntegrationTest extends TestCase
 
         $this->storage->store($data, $key);
 
-        $expectedDir = $this->tempDir . '/deeply';
+        $expectedDir = $this->tempDir.'/deeply';
         $this->assertDirectoryExists($expectedDir);
     }
 
@@ -143,7 +144,7 @@ class LocalStorageIntegrationTest extends TestCase
 
         $this->storage->store($data, $key);
 
-        $expectedPath = $this->tempDir . '/orders/12345.json';
+        $expectedPath = $this->tempDir.'/orders/12345.json';
         $this->assertFileExists($expectedPath);
     }
 
@@ -154,7 +155,7 @@ class LocalStorageIntegrationTest extends TestCase
 
         $this->storage->store($data, $key);
 
-        $expectedPath = $this->tempDir . '/users/789.profile.json';
+        $expectedPath = $this->tempDir.'/users/789.profile.json';
         $this->assertFileExists($expectedPath);
     }
 

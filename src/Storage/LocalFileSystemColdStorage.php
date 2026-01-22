@@ -22,12 +22,12 @@ class LocalFileSystemColdStorage extends AbstractColdStorage
         $filePath = $this->getFilePath($key);
         $directory = dirname($filePath);
 
-        if (!is_dir($directory)) {
+        if (! is_dir($directory)) {
             mkdir($directory, 0755, true);
         }
 
         // Atomic write using temporary file + rename
-        $tempPath = $filePath . '.tmp.' . uniqid();
+        $tempPath = $filePath.'.tmp.'.uniqid();
         file_put_contents($tempPath, $encoded);
         rename($tempPath, $filePath);
     }
@@ -36,7 +36,7 @@ class LocalFileSystemColdStorage extends AbstractColdStorage
     {
         $filePath = $this->getFilePath($key);
 
-        if (!file_exists($filePath)) {
+        if (! file_exists($filePath)) {
             throw new StorageNotFoundException(
                 "Storage not found for key: {$key->toString()}"
             );
@@ -49,7 +49,7 @@ class LocalFileSystemColdStorage extends AbstractColdStorage
     {
         $filePath = $this->getFilePath($key);
 
-        if (!file_exists($filePath)) {
+        if (! file_exists($filePath)) {
             return false;
         }
 
@@ -66,11 +66,11 @@ class LocalFileSystemColdStorage extends AbstractColdStorage
         $filename = $key->identifier;
 
         if ($key->variant !== null) {
-            $filename .= '.' . $key->variant;
+            $filename .= '.'.$key->variant;
         }
 
         $filename .= '.json';
 
-        return $this->basePath . DIRECTORY_SEPARATOR . $key->type . DIRECTORY_SEPARATOR . $filename;
+        return $this->basePath.DIRECTORY_SEPARATOR.$key->type.DIRECTORY_SEPARATOR.$filename;
     }
 }

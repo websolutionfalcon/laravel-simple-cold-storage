@@ -13,7 +13,7 @@ class JsonEncoderTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->encoder = new JsonEncoder();
+        $this->encoder = new JsonEncoder;
     }
 
     public function test_encodes_array_to_json()

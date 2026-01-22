@@ -10,17 +10,17 @@ interface ColdStorageInterface
     /**
      * Store data with the given storage key.
      *
-     * @param mixed $data The data to store
-     * @param StorageKey $key The storage key
-     * @return void
+     * @param  mixed  $data  The data to store
+     * @param  StorageKey  $key  The storage key
      */
     public function store(mixed $data, StorageKey $key): void;
 
     /**
      * Retrieve data by storage key.
      *
-     * @param StorageKey $key The storage key
+     * @param  StorageKey  $key  The storage key
      * @return mixed The retrieved data
+     *
      * @throws StorageNotFoundException
      */
     public function retrieve(StorageKey $key): mixed;
@@ -28,7 +28,7 @@ interface ColdStorageInterface
     /**
      * Delete data by storage key.
      *
-     * @param StorageKey $key The storage key
+     * @param  StorageKey  $key  The storage key
      * @return bool True if deleted, false if not found
      */
     public function delete(StorageKey $key): bool;
@@ -36,7 +36,7 @@ interface ColdStorageInterface
     /**
      * Check if data exists for the given storage key.
      *
-     * @param StorageKey $key The storage key
+     * @param  StorageKey  $key  The storage key
      * @return bool True if exists, false otherwise
      */
     public function exists(StorageKey $key): bool;

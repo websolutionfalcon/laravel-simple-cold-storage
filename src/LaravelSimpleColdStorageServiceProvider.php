@@ -18,7 +18,7 @@ class LaravelSimpleColdStorageServiceProvider extends ServiceProvider
             ], 'config');
 
             // Publish migration
-            if (!class_exists('CreateColdStorageTable')) {
+            if (! class_exists('CreateColdStorageTable')) {
                 $this->publishes([
                     __DIR__.'/../database/migrations/create_cold_storage_table.php.stub' => database_path('migrations/'.date('Y_m_d_His', time()).'_create_cold_storage_table.php'),
                 ], 'migrations');
@@ -36,7 +36,7 @@ class LaravelSimpleColdStorageServiceProvider extends ServiceProvider
 
         // Register EncoderFactory as singleton
         $this->app->singleton(Factories\EncoderFactory::class, function ($app) {
-            return new Factories\EncoderFactory();
+            return new Factories\EncoderFactory;
         });
 
         // Register ColdStorageFactory as singleton

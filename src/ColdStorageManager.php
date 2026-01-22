@@ -9,7 +9,9 @@ use Websolutionfalcon\LaravelSimpleColdStorage\Factories\ColdStorageFactory;
 class ColdStorageManager
 {
     protected array $storages = [];
+
     protected string $defaultStorage;
+
     protected array $config;
 
     public function __construct(
@@ -44,7 +46,7 @@ class ColdStorageManager
     {
         $name = $name ?? $this->defaultStorage;
 
-        if (!isset($this->storages[$name])) {
+        if (! isset($this->storages[$name])) {
             $this->storages[$name] = $this->createStorage($name);
         }
 
@@ -53,7 +55,7 @@ class ColdStorageManager
 
     protected function createStorage(string $name): ColdStorageInterface
     {
-        if (!isset($this->config['storages'][$name])) {
+        if (! isset($this->config['storages'][$name])) {
             throw new \InvalidArgumentException("Storage configuration not found: {$name}");
         }
 

@@ -30,7 +30,7 @@ class MySqlIntegrationTest extends TestCase
             $table->index(['type', 'identifier']);
         });
 
-        $this->storage = new MySqlColdStorage(new JsonEncoder(), [
+        $this->storage = new MySqlColdStorage(new JsonEncoder, [
             'table' => 'cold_storage',
             'connection' => 'testing',
         ]);

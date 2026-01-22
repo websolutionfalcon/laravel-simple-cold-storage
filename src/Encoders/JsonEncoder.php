@@ -12,7 +12,7 @@ class JsonEncoder implements EncoderInterface
         $encoded = json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
         if ($encoded === false) {
-            throw new EncodingException('Failed to encode data to JSON: ' . json_last_error_msg());
+            throw new EncodingException('Failed to encode data to JSON: '.json_last_error_msg());
         }
 
         return $encoded;
@@ -23,7 +23,7 @@ class JsonEncoder implements EncoderInterface
         try {
             return json_decode($data, true, 512, JSON_THROW_ON_ERROR);
         } catch (\JsonException $e) {
-            throw new EncodingException('Failed to decode JSON data: ' . $e->getMessage(), 0, $e);
+            throw new EncodingException('Failed to decode JSON data: '.$e->getMessage(), 0, $e);
         }
     }
 

@@ -7,7 +7,9 @@ use Websolutionfalcon\LaravelSimpleColdStorage\Exceptions\InvalidStorageKeyExcep
 class StorageKey
 {
     public readonly string $type;
+
     public readonly string $identifier;
+
     public readonly ?string $variant;
 
     public function __construct(string $type, string $identifier, ?string $variant = null)
@@ -62,7 +64,7 @@ class StorageKey
             throw new InvalidStorageKeyException('Storage key type cannot be empty');
         }
 
-        if (!preg_match('/^[a-zA-Z0-9_-]+$/', $type)) {
+        if (! preg_match('/^[a-zA-Z0-9_-]+$/', $type)) {
             throw new InvalidStorageKeyException(
                 "Storage key type must contain only alphanumeric characters, underscores, and hyphens. Got: {$type}"
             );
@@ -75,7 +77,7 @@ class StorageKey
             throw new InvalidStorageKeyException('Storage key identifier cannot be empty');
         }
 
-        if (!preg_match('/^[a-zA-Z0-9_-]+$/', $identifier)) {
+        if (! preg_match('/^[a-zA-Z0-9_-]+$/', $identifier)) {
             throw new InvalidStorageKeyException(
                 "Storage key identifier must contain only alphanumeric characters, underscores, and hyphens. Got: {$identifier}"
             );
@@ -84,7 +86,7 @@ class StorageKey
 
     private function validateVariant(?string $variant): void
     {
-        if ($variant !== null && !preg_match('/^[a-zA-Z0-9_-]+$/', $variant)) {
+        if ($variant !== null && ! preg_match('/^[a-zA-Z0-9_-]+$/', $variant)) {
             throw new InvalidStorageKeyException(
                 "Storage key variant must contain only alphanumeric characters, underscores, and hyphens. Got: {$variant}"
             );

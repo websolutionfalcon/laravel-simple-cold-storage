@@ -10,6 +10,7 @@ use Websolutionfalcon\LaravelSimpleColdStorage\Exceptions\StorageNotFoundExcepti
 class S3ColdStorage extends AbstractColdStorage
 {
     protected string $disk;
+
     protected string $prefix;
 
     public function __construct(EncoderInterface $encoder, array $config = [])
@@ -40,7 +41,7 @@ class S3ColdStorage extends AbstractColdStorage
         $path = $this->getS3Key($key);
 
         try {
-            if (!Storage::disk($this->disk)->exists($path)) {
+            if (! Storage::disk($this->disk)->exists($path)) {
                 throw new StorageNotFoundException(
                     "Storage not found for key: {$key->toString()}"
                 );
@@ -63,7 +64,7 @@ class S3ColdStorage extends AbstractColdStorage
         $path = $this->getS3Key($key);
 
         try {
-            if (!Storage::disk($this->disk)->exists($path)) {
+            if (! Storage::disk($this->disk)->exists($path)) {
                 return false;
             }
 
@@ -93,11 +94,11 @@ class S3ColdStorage extends AbstractColdStorage
         $parts = [$this->prefix, $key->type, $key->identifier];
 
         if ($key->variant !== null) {
-            $filename = $key->identifier . '.' . $key->variant . '.json';
+            $filename = $key->identifier.'.'.$key->variant.'.json';
         } else {
-            $filename = $key->identifier . '.json';
+            $filename = $key->identifier.'.json';
         }
 
-        return $this->prefix . '/' . $key->type . '/' . $filename;
+        return $this->prefix.'/'.$key->type.'/'.$filename;
     }
 }

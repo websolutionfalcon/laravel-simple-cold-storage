@@ -9,6 +9,7 @@ use Websolutionfalcon\LaravelSimpleColdStorage\DTOs\StorageKey;
 abstract class AbstractColdStorage implements ColdStorageInterface
 {
     protected EncoderInterface $encoder;
+
     protected array $config;
 
     public function __construct(EncoderInterface $encoder, array $config = [])
@@ -26,6 +27,7 @@ abstract class AbstractColdStorage implements ColdStorageInterface
     public function retrieve(StorageKey $key): mixed
     {
         $encoded = $this->doRetrieve($key);
+
         return $this->encoder->decode($encoded);
     }
 
