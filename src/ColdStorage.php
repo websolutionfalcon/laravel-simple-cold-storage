@@ -72,7 +72,7 @@ class ColdStorage implements ColdStorageInterface
             $filename .= '.'.$key->variant;
         }
 
-        $filename .= '.json';
+        $filename .= '.'.$this->encoder->getFileExtension();
 
         return $this->prefix.'/'.$key->type.'/'.$filename;
     }

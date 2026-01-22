@@ -32,4 +32,11 @@ interface EncoderInterface
      * @return string The content type (e.g., 'application/json')
      */
     public function getContentType(): string;
+
+    /**
+     * Get the file extension for this encoder.
+     *
+     * @return string The file extension without the dot (e.g., 'json', 'msgpack')
+     */
+    public function getFileExtension(): string;
 }

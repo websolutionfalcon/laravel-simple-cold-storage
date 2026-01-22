@@ -143,6 +143,11 @@ class MsgPackEncoder implements EncoderInterface
     {
         return 'application/msgpack';
     }
+
+    public function getFileExtension(): string
+    {
+        return 'msgpack';  // Files will have .msgpack extension
+    }
 }
 ```
 

@@ -30,4 +30,9 @@ class JsonEncoder implements EncoderInterface
     {
         return 'application/json';
     }
+
+    public function getFileExtension(): string
+    {
+        return 'json';
+    }
 }
