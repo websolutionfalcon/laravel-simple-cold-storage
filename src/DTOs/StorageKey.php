@@ -2,27 +2,29 @@
 
 namespace Websolutionfalcon\LaravelSimpleColdStorage\DTOs;
 
+use Spatie\LaravelData\Attributes\Validation\Regex;
+use Spatie\LaravelData\Data;
 use Websolutionfalcon\LaravelSimpleColdStorage\Exceptions\InvalidStorageKeyException;
 
-class StorageKey
+class StorageKey extends Data
 {
-    public readonly string $type;
-
-    public readonly string $identifier;
-
-    public readonly ?string $variant;
-
-    public function __construct(string $type, string $identifier, ?string $variant = null)
-    {
+    /**
+     * @throws InvalidStorageKeyException
+     */
+    public function __construct(
+        #[Regex('/^[a-zA-Z0-9_-]+$/')]
+        public readonly string $type,
+        #[Regex('/^[a-zA-Z0-9_-]+$/')]
+        public readonly string $identifier,
+        #[Regex('/^[a-zA-Z0-9_-]+$/')]
+        public readonly ?string $variant = null
+    ) {
+        // Manual validation for direct instantiation
         $this->validateType($type);
         $this->validateIdentifier($identifier);
         if ($variant !== null) {
             $this->validateVariant($variant);
         }
-
-        $this->type = $type;
-        $this->identifier = $identifier;
-        $this->variant = $variant;
     }
 
     public function toString(): string
@@ -36,6 +38,9 @@ class StorageKey
         return implode(':', $parts);
     }
 
+    /**
+     * @throws InvalidStorageKeyException
+     */
     public static function fromString(string $key): self
     {
         $parts = explode(':', $key);
@@ -47,9 +52,9 @@ class StorageKey
         }
 
         return new self(
-            $parts[0],
-            $parts[1],
-            $parts[2] ?? null
+            type: $parts[0],
+            identifier: $parts[1],
+            variant: $parts[2] ?? null
         );
     }
 
@@ -58,6 +63,9 @@ class StorageKey
         return $this->toString();
     }
 
+    /**
+     * @throws InvalidStorageKeyException
+     */
     private function validateType(string $type): void
     {
         if (empty($type)) {
@@ -71,6 +79,9 @@ class StorageKey
         }
     }
 
+    /**
+     * @throws InvalidStorageKeyException
+     */
     private function validateIdentifier(string $identifier): void
     {
         if (empty($identifier)) {
@@ -84,6 +95,9 @@ class StorageKey
         }
     }
 
+    /**
+     * @throws InvalidStorageKeyException
+     */
     private function validateVariant(?string $variant): void
     {
         if ($variant !== null && ! preg_match('/^[a-zA-Z0-9_-]+$/', $variant)) {

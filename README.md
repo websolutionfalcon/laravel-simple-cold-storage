@@ -11,8 +11,9 @@ A simple, extensible Laravel package for storing data to the local filesystem us
 - **Dead simple**: One main class, minimal configuration
 - **Easily extensible**: Create custom encoders and storage implementations
 - **Type-safe API**: Modern PHP 8.2+ with readonly properties
-- **StorageKey DTO**: Organized storage with type, identifier, and optional variant
-- **Atomic writes**: Uses temp file + rename for data integrity
+- **StorageKey DTO**: Powered by Spatie Laravel Data with validation attributes
+- **Laravel Storage**: Works with any Laravel filesystem disk (local, s3, ftp, etc.)
+- **Configurable prefix**: Customize storage paths
 - **JSON encoding**: Built-in JSON encoder, add your own encoders easily
 
 ## Installation

@@ -11,23 +11,26 @@ This is a complete rewrite focused on simplicity. Only local filesystem storage 
 ### New Architecture
 
 - **StorageKey DTO**: Type-safe data identification with type, identifier, and optional variant
+  - Powered by **Spatie Laravel Data** with validation attributes
+  - Automatic array/JSON conversion capabilities
+  - Readonly properties for immutability
 - **Laravel Storage Integration**: Uses Laravel's Storage facade - works with any disk (local, s3, ftp, etc.)
 - **Configurable Prefix**: Path prefix is fully configurable
-- **JSON Encoding**: Data is stored as JSON files
+- **Encoder-Controlled Extensions**: File extensions determined by encoder via `getFileExtension()`
+- **Factory Pattern for Settings**: `fromSettings()` method allows flexible constructor signatures
+- **JSON Encoding**: Data is stored as JSON files (or any format via custom encoder)
 - **Easily Extensible**: Swap storage and encoder implementations via config
 - **Clean API**: Simple `store()`, `retrieve()`, `delete()`, `exists()` methods
 
 ### Components
 
-- `DTOs/StorageKey.php` - Immutable DTO for storage identification
-- `ColdStorageManager.php` - Main facade accessor
-- `Contracts/ColdStorageInterface.php` - Storage interface
-- `Contracts/EncoderInterface.php` - Encoder interface
-- `Storage/AbstractColdStorage.php` - Template base class
-- `Storage/LocalFileSystemColdStorage.php` - Local filesystem implementation
-- `Encoders/JsonEncoder.php` - JSON encoder
-- `Factories/EncoderFactory.php` - Creates encoder instances
-- `Factories/ColdStorageFactory.php` - Creates storage instances
+- `ColdStorage.php` - Main storage implementation using Laravel Storage facade
+- `DTOs/StorageKey.php` - Type-safe DTO powered by Spatie Laravel Data
+- `Contracts/ColdStorageInterface.php` - Storage interface with `fromSettings()` factory method
+- `Contracts/EncoderInterface.php` - Encoder interface with `getFileExtension()` method
+- `Encoders/JsonEncoder.php` - JSON encoder implementation
+- `Facades/LaravelSimpleColdStorage.php` - Facade for easy access
+- `LaravelSimpleColdStorageServiceProvider.php` - Service provider with config-driven bindings
 - `Exceptions/` - Custom exceptions for storage, encoding, and validation errors
 
 ### Configuration
