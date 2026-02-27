@@ -2,6 +2,18 @@
 
 All notable changes to `laravel-simple-cold-storage` will be documented in this file
 
+## 2.0.0 - 2026-02-27
+
+### Changed
+
+- Upgraded to Laravel 12 support (`illuminate/collections` and `illuminate/support` `^12.0`)
+- Upgraded `orchestra/testbench` to `^10.0`
+- Upgraded `larastan/larastan` to `^3.0`
+
+### Removed
+
+- Dropped Laravel 11 support
+
 ## 1.0.0 - 2025-01-22
 
 Initial release of Laravel Simple Cold Storage - a simple, extensible package for storing data using Laravel's filesystem.
@@ -88,5 +100,5 @@ Examples:
 ### Requirements
 
 - PHP 8.1 or higher
-- Laravel 11.0 or higher
+- Laravel 12.0 or higher
 - Spatie Laravel Data 4.19 or higher
